@@ -99,6 +99,16 @@
 
       <!-- Вкладка 1: Плейлист -->
       <div id="playlistTab" class="tab-content active">
+        <div class="playlists-bar">
+          <div id="playlistsList" class="playlists-list"></div>
+          <button id="addPlaylistBtn" class="add-playlist-btn" title="Создать плейлист">+ Новый</button>
+        </div>
+
+        <div id="newPlaylistForm" class="new-playlist-form hidden">
+          <input type="text" id="newPlaylistInput" placeholder="Название плейлиста..." maxlength="30">
+          <button id="savePlaylistBtn" class="pill-btn active">Создать</button>
+          <button id="cancelPlaylistBtn" class="pill-btn ghost">Отмена</button>
+        </div>
         <div class="playlist-tools">
           <div class="search-box">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -253,5 +263,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
   <script src="script.js"></script>
+  <div id="playlistMenu" class="playlist-menu hidden"></div>
 </body>
 </html>
