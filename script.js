@@ -11,11 +11,7 @@ const audio = document.getElementById('audio');
 const cover = document.getElementById('cover');
 const glow1 = document.getElementById('glow1');
 const glow2 = document.getElementById('glow2');
-const themeColorMeta = document.getElementById('themeColorMeta');
 
-function setTitleBarColor(color) {
-  if (themeColorMeta) themeColorMeta.setAttribute('content', color);
-}
 const visualizerCanvas = document.getElementById('visualizer');
 const visCtx = visualizerCanvas.getContext('2d');
 
