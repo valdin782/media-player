@@ -824,3 +824,217 @@ input[type="range"]::-webkit-slider-thumb:hover {
   app-region: drag;
   z-index: 999;
 }
+/* Панель плейлистов */
+.playlists-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.playlists-list {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  flex: 1;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.playlists-list::-webkit-scrollbar {
+  display: none;
+}
+
+.playlist-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #d1d5db;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.playlist-chip:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.playlist-chip.active {
+  background: linear-gradient(135deg, rgba(var(--accent1-rgb), 0.45), rgba(var(--accent2-rgb), 0.35));
+  border-color: rgba(var(--accent2-rgb), 0.6);
+  color: #fff;
+}
+
+.pl-chip-count {
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.pl-chip-del {
+  background: none;
+  border: none;
+  color: inherit;
+  opacity: 0.6;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+  margin-left: 2px;
+}
+
+.pl-chip-del:hover {
+  opacity: 1;
+  color: #f87171;
+}
+
+.add-playlist-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  color: #9ca3af;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.add-playlist-btn:hover {
+  background: rgba(var(--accent1-rgb), 0.2);
+  border-color: var(--accent2);
+  color: #fff;
+}
+
+/* Форма создания нового плейлиста */
+.new-playlist-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.new-playlist-form input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(var(--accent2-rgb), 0.5);
+  border-radius: 10px;
+  padding: 7px 12px;
+  color: #fff;
+  font-size: 13px;
+  outline: none;
+}
+
+/* Чуть корректируем высоту списка под панель плейлистов */
+.playlist {
+  height: 412px;
+  max-height: 412px;
+}
+
+/* Кнопки действий справа у каждого трека */
+.pl-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.add-to-pl-btn {
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+
+.playlist li:hover .add-to-pl-btn,
+.playlist li.active .add-to-pl-btn {
+  opacity: 1;
+}
+
+.add-to-pl-btn:hover {
+  background: rgba(var(--accent2-rgb), 0.2);
+  color: var(--accent2);
+}
+
+/* Всплывающее меню добавления трека в плейлисты */
+.playlist-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 210px;
+  max-width: 260px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(18, 22, 36, 0.96);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.playlist-menu-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #9ca3af;
+  padding: 2px 6px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.playlist-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #e5e7eb;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.playlist-menu-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.playlist-menu-item input[type="checkbox"] {
+  accent-color: var(--accent2);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.playlist-menu-empty {
+  font-size: 12px;
+  color: #9ca3af;
+  padding: 6px;
+  text-align: center;
+}
+
+@media (hover: none) {
+  .add-to-pl-btn {
+    opacity: 0.7;
+  }
+}
