@@ -827,6 +827,16 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
 });
 
 // --- Эквалайзер, Bass Boost и Скорость ---
+function saveFxState() {
+  localStorage.setItem('player_fx', JSON.stringify({
+    bass: parseFloat(eqBassSlider.value),
+    mid: parseFloat(eqMidSlider.value),
+    treble: parseFloat(eqTrebleSlider.value),
+    bassBoost: isBassBoost,
+    speed: playbackSpeed
+  }));
+}
+
 function updateEqUI() {
   eqBassVal.textContent = `${eqBassSlider.value > 0 ? '+' : ''}${eqBassSlider.value} dB`;
   eqMidVal.textContent = `${eqMidSlider.value > 0 ? '+' : ''}${eqMidSlider.value} dB`;
@@ -838,6 +848,7 @@ function updateEqUI() {
   if (bassFilter) bassFilter.gain.value = parseFloat(eqBassSlider.value);
   if (midFilter) midFilter.gain.value = parseFloat(eqMidSlider.value);
   if (trebleFilter) trebleFilter.gain.value = parseFloat(eqTrebleSlider.value);
+  saveFxState();
 }
 
 [eqBassSlider, eqMidSlider, eqTrebleSlider].forEach((sl) => sl.addEventListener('input', updateEqUI));
@@ -846,6 +857,7 @@ bassBoostBtn.addEventListener('click', () => {
   isBassBoost = !isBassBoost;
   bassBoostBtn.classList.toggle('active', isBassBoost);
   if (boostFilter) boostFilter.gain.value = isBassBoost ? 8 : 0;
+  saveFxState();
 });
 
 resetEqBtn.addEventListener('click', () => {
@@ -868,6 +880,7 @@ function setSpeed(val) {
   speedPresetBtns.forEach((btn) => {
     btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.speed) - playbackSpeed) < 0.01);
   });
+  saveFxState();
 }
 
 speedSlider.addEventListener('input', () => setSpeed(speedSlider.value));
@@ -919,8 +932,20 @@ async function init() {
   shuffleBtn.classList.toggle('active', isShuffle);
   repeatBtn.classList.toggle('active', isRepeat);
 
+  try {
+    const savedFx = JSON.parse(localStorage.getItem('player_fx'));
+    if (savedFx) {
+      if (savedFx.bass != null) eqBassSlider.value = savedFx.bass;
+      if (savedFx.mid != null) eqMidSlider.value = savedFx.mid;
+      if (savedFx.treble != null) eqTrebleSlider.value = savedFx.treble;
+      isBassBoost = Boolean(savedFx.bassBoost);
+      bassBoostBtn.classList.toggle('active', isBassBoost);
+      playbackSpeed = savedFx.speed != null ? parseFloat(savedFx.speed) : 1.0;
+    }
+  } catch {}
+
   updateEqUI();
-  setSpeed(1.0);
+  setSpeed(playbackSpeed);
 
   try {
     const savedTracks = await getAllTracksFromDB();
