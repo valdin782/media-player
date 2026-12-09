@@ -927,24 +927,37 @@ async function handleFiles(fileList) {
 
   for (const file of audioFiles) {
     const meta = await readAudioTags(file);
-    const dbId = await saveTrackToDB({
-      title: meta.title,
-      artist: meta.artist,
-      audioBlob: file,
-      coverBlob: meta.coverBlob
-    });
+
+    // Проверяем, нет ли уже такого трека в базе
+    const existing = allTracks.find(
+      (t) =>
+        t.title.toLowerCase() === meta.title.toLowerCase() &&
+        t.artist.toLowerCase() === meta.artist.toLowerCase()
+    );
+
+    let dbId;
+    if (existing) {
+      dbId = existing.dbId;
+    } else {
+      dbId = await saveTrackToDB({
+        title: meta.title,
+        artist: meta.artist,
+        audioBlob: file,
+        coverBlob: meta.coverBlob
+      });
+
+      allTracks.push({
+        dbId,
+        title: meta.title,
+        artist: meta.artist,
+        src: URL.createObjectURL(file),
+        cover: meta.coverBlob ? URL.createObjectURL(meta.coverBlob) : null
+      });
+    }
 
     if (firstNewId === null) firstNewId = dbId;
 
-    allTracks.push({
-      dbId,
-      title: meta.title,
-      artist: meta.artist,
-      src: URL.createObjectURL(file),
-      cover: meta.coverBlob ? URL.createObjectURL(meta.coverBlob) : null
-    });
-
-    // Если открыт свой плейлист — сразу добавляем новый трек и туда
+    // Если открыт свой плейлист — добавляем трек туда без дублей
     if (viewPlaylistId !== 'all') {
       const pl = playlists.find((p) => p.id === viewPlaylistId);
       if (pl && !pl.trackIds.includes(dbId)) {
