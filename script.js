@@ -358,10 +358,7 @@ function updateDynamicGlow(imgEl) {
     glow1.style.background = `rgb(${r1}, ${g1}, ${b1})`;
     glow2.style.background = `rgb(${r2}, ${g2}, ${b2})`;
 
-    const tr = Math.round(r1 * 0.28);
-    const tg = Math.round(g1 * 0.28);
-    const tb = Math.round(b1 * 0.28);
-    setTitleBarColor(`rgb(${tr}, ${tg}, ${tb})`);
+    setTitleBarColor(design.bg);
   } catch {
     glow1.style.background = design.accent1;
     glow2.style.background = design.accent2;
