@@ -1,17 +1,11 @@
 const tracks = [];
 
 // DOM-элементы
-const themeColorMeta = document.getElementById('themeColorMeta');
-
-function setTitleBarColor(color) {
-  if (themeColorMeta) themeColorMeta.setAttribute('content', color);
-}
 const playerEl = document.getElementById('player');
 const audio = document.getElementById('audio');
 const cover = document.getElementById('cover');
 const glow1 = document.getElementById('glow1');
 const glow2 = document.getElementById('glow2');
-
 const visualizerCanvas = document.getElementById('visualizer');
 const visCtx = visualizerCanvas.getContext('2d');
 
@@ -164,6 +158,18 @@ function saveLastPlayedState(forceTime = null) {
   }
 }
 
+// --- Цвет верхней панели (PWA / theme-color) ---
+function setTitleBarColor(color) {
+  let meta = document.getElementById('themeColorMeta');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.id = 'themeColorMeta';
+    document.head.appendChild(meta);
+  }
+  meta.content = color;
+}
+
 // --- Кастомизация дизайна ---
 function hexToRgbString(hex) {
   const clean = hex.replace('#', '');
@@ -183,7 +189,6 @@ function applyDesign() {
   root.style.setProperty('--radius', `${design.radius}px`);
   root.style.setProperty('--glass-alpha', design.glass);
 
-  // Синхронизируем контролы во вкладке Дизайн
   colorAccent1.value = design.accent1;
   colorAccent2.value = design.accent2;
   colorBg.value = design.bg;
@@ -202,8 +207,8 @@ function applyDesign() {
   if (design.dynamicBg && cover.classList.contains('visible')) {
     updateDynamicGlow(cover);
   } else {
-    glow1.style.background = '';
-    glow2.style.background = '';
+    glow1.style.background = design.accent1;
+    glow2.style.background = design.accent2;
     setTitleBarColor(design.bg);
   }
 
@@ -332,8 +337,8 @@ function drawVisualizer() {
 // --- Динамический фон из обложки ---
 function updateDynamicGlow(imgEl) {
   if (!design.dynamicBg || !imgEl || !imgEl.naturalWidth) {
-    glow1.style.background = '';
-    glow2.style.background = '';
+    glow1.style.background = design.accent1;
+    glow2.style.background = design.accent2;
     setTitleBarColor(design.bg);
     return;
   }
@@ -353,14 +358,13 @@ function updateDynamicGlow(imgEl) {
     glow1.style.background = `rgb(${r1}, ${g1}, ${b1})`;
     glow2.style.background = `rgb(${r2}, ${g2}, ${b2})`;
 
-    // Затемняем цвет обложки для верхней полосы окна
     const tr = Math.round(r1 * 0.28);
     const tg = Math.round(g1 * 0.28);
     const tb = Math.round(b1 * 0.28);
     setTitleBarColor(`rgb(${tr}, ${tg}, ${tb})`);
   } catch {
-    glow1.style.background = '';
-    glow2.style.background = '';
+    glow1.style.background = design.accent1;
+    glow2.style.background = design.accent2;
     setTitleBarColor(design.bg);
   }
 }
@@ -746,7 +750,6 @@ audio.addEventListener('loadedmetadata', () => {
   durationEl.textContent = formatTime(audio.duration);
   applyPlaybackSpeed();
 
-  // Восстанавливаем сохранённую секунду после перезагрузки
   if (pendingSeekTime !== null) {
     const safeTime = pendingSeekTime < audio.duration - 1 ? pendingSeekTime : 0;
     audio.currentTime = safeTime;
@@ -905,14 +908,12 @@ if ('mediaSession' in navigator) {
 
 // --- Старт ---
 async function init() {
-  // Восстанавливаем дизайн
   try {
     const savedDesign = JSON.parse(localStorage.getItem('player_design'));
     if (savedDesign) design = { ...DEFAULT_DESIGN, ...savedDesign };
   } catch {}
   applyDesign();
 
-  // Восстанавливаем громкость, Shuffle и Repeat
   const savedVol = localStorage.getItem('player_volume');
   setVolume(savedVol !== null ? parseFloat(savedVol) : 0.7);
 
@@ -924,7 +925,6 @@ async function init() {
   updateEqUI();
   setSpeed(1.0);
 
-  // Загружаем треки из IndexedDB
   try {
     const savedTracks = await getAllTracksFromDB();
     const savedOrder = JSON.parse(localStorage.getItem('player_order') || '[]');
@@ -951,7 +951,6 @@ async function init() {
     console.error('Ошибка чтения IndexedDB:', err);
   }
 
-  // Восстанавливаем последний трек и секунду
   if (tracks.length) {
     const lastId = parseInt(localStorage.getItem('player_last_track_id'), 10);
     const lastTime = parseFloat(localStorage.getItem('player_last_time'));
@@ -964,7 +963,8 @@ async function init() {
 }
 
 init();
-// Регистрация PWA (сработает после загрузки на GitHub Pages)
+
+// Регистрация PWA (работает на GitHub Pages)
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
