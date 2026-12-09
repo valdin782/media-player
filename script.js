@@ -976,6 +976,60 @@ async function handleFiles(fileList) {
     playTrack();
   }
 }
+// Автоочистка уже существующих дубликатов из базы и плейлистов
+async function cleanupDuplicates() {
+  const seen = new Map();
+  const dupIds = new Set();
+  const idRemap = new Map();
+
+  for (const track of allTracks) {
+    const key = `${track.title.trim().toLowerCase()}|||${track.artist.trim().toLowerCase()}`;
+    if (seen.has(key)) {
+      dupIds.add(track.dbId);
+      idRemap.set(track.dbId, seen.get(key));
+    } else {
+      seen.set(key, track.dbId);
+    }
+  }
+
+  let changed = false;
+
+  if (dupIds.size > 0) {
+    changed = true;
+    for (const id of dupIds) {
+      await deleteTrackFromDB(id);
+    }
+    allTracks = allTracks.filter((t) => {
+      if (dupIds.has(t.dbId)) {
+        if (t.src?.startsWith('blob:')) URL.revokeObjectURL(t.src);
+        if (t.cover?.startsWith('blob:')) URL.revokeObjectURL(t.cover);
+        return false;
+      }
+      return true;
+    });
+  }
+
+  // Убираем повторяющиеся ID внутри каждого плейлиста и перенаправляем ссылки на оригинал
+  playlists.forEach((pl) => {
+    const before = pl.trackIds.join(',');
+    const unique = [];
+    const set = new Set();
+    for (const id of pl.trackIds) {
+      const targetId = idRemap.get(id) ?? id;
+      if (!set.has(targetId)) {
+        set.add(targetId);
+        unique.push(targetId);
+      }
+    }
+    pl.trackIds = unique;
+    if (pl.trackIds.join(',') !== before) changed = true;
+  });
+
+  if (changed) {
+    saveTrackOrder();
+    savePlaylists();
+  }
+}
 
 fileInput.addEventListener('change', (e) => {
   handleFiles(e.target.files);
@@ -1287,6 +1341,8 @@ async function init() {
     console.error('Ошибка чтения IndexedDB:', err);
   }
 
+  await cleanupDuplicates();
+  
   renderPlaylistsBar();
   renderPlaylist();
 
