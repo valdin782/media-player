@@ -1,6 +1,6 @@
 {
-  "name": "Музыкальный плеер",
-  "short_name": "Плеер",
+  "name": "Музичний плеєр",
+  "short_name": "Плеєр",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
