@@ -482,7 +482,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 .playlist:empty::before {
-  content: "Список пуст — перетащи сюда MP3 файлы";
+  content: "Список порожній — перетягни сюди MP3 файли;
   color: #6b7280;
   font-size: 14px;
   text-align: center;
