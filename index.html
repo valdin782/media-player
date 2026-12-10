@@ -1,23 +1,21 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="uk">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Музыкальный плеер</title>
+  <title>Музичний плеєр</title>
   <link rel="icon" type="image/png" href="icon.png">
   <meta name="theme-color" id="themeColorMeta" content="#0b0d17">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
-  <meta name="theme-color" id="themeColorMeta" content="#0b0d17">
 </head>
 <body>
   <div class="titlebar-drag"></div>
-
   <div class="bg-glow bg-glow-1" id="glow1"></div>
   <div class="bg-glow bg-glow-2" id="glow2"></div>
 
   <div class="player" id="player">
-    <!-- Левая колонка: обложка и управление -->
+    <!-- Ліва колонка: обкладинка та керування -->
     <div class="player-main">
       <div class="cover-box">
         <div class="cover-placeholder" aria-hidden="true">
@@ -27,13 +25,13 @@
             <circle cx="18" cy="16" r="3"/>
           </svg>
         </div>
-        <img id="cover" class="cover" alt="Обложка трека">
+        <img id="cover" class="cover" alt="Обкладинка треку">
         <canvas id="visualizer" class="visualizer"></canvas>
       </div>
 
       <div class="info">
-        <div id="title" class="title">Загрузи треки</div>
-        <div id="artist" class="artist">Перетащи MP3 сюда или нажми кнопку справа</div>
+        <div id="title" class="title">Завантаж треки</div>
+        <div id="artist" class="artist">Перетягни MP3 сюди або натисни кнопку праворуч</div>
       </div>
 
       <div class="progress-area">
@@ -45,7 +43,7 @@
       </div>
 
       <div class="controls">
-        <button id="shuffleBtn" class="icon-btn small-btn" title="Перемешать (Shuffle)">
+        <button id="shuffleBtn" class="icon-btn small-btn" title="Перемішати (Shuffle)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
             <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
@@ -53,20 +51,20 @@
           </svg>
         </button>
 
-        <button id="prevBtn" class="icon-btn" title="Предыдущий">
+        <button id="prevBtn" class="icon-btn" title="Попередній">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
         </button>
 
-        <button id="playBtn" class="play-btn" title="Играть / Пауза (Пробел)">
+        <button id="playBtn" class="play-btn" title="Грати / Пауза (Пробіл)">
           <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
           <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6zm8-14v14h4V5z"/></svg>
         </button>
 
-        <button id="nextBtn" class="icon-btn" title="Следующий">
+        <button id="nextBtn" class="icon-btn" title="Наступний">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
         </button>
 
-        <button id="repeatBtn" class="icon-btn small-btn" title="Повтор трека (Repeat)">
+        <button id="repeatBtn" class="icon-btn small-btn" title="Повтор треку (Repeat)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
             <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
@@ -75,7 +73,7 @@
       </div>
 
       <div class="volume-area">
-        <button id="muteBtn" class="mute-btn" title="Выключить звук (M)">
+        <button id="muteBtn" class="mute-btn" title="Вимкнути звук (M)">
           <svg id="volIcon" viewBox="0 0 24 24" fill="currentColor">
             <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
           </svg>
@@ -87,12 +85,12 @@
       </div>
     </div>
 
-    <!-- Правая колонка: вкладки -->
+    <!-- Права колонка: вкладки -->
     <div class="playlist-panel">
       <div class="panel-top">
         <div class="tabs">
           <button class="tab-btn active" data-tab="playlistTab">Плейлист</button>
-          <button class="tab-btn" data-tab="fxTab">Звук и FX</button>
+          <button class="tab-btn" data-tab="fxTab">Звук і FX</button>
           <button class="tab-btn" data-tab="designTab">Дизайн</button>
         </div>
       </div>
@@ -101,20 +99,21 @@
       <div id="playlistTab" class="tab-content active">
         <div class="playlists-bar">
           <div id="playlistsList" class="playlists-list"></div>
-          <button id="addPlaylistBtn" class="add-playlist-btn" title="Создать плейлист">+ Новый</button>
+          <button id="addPlaylistBtn" class="add-playlist-btn" title="Створити плейлист">+ Новий</button>
         </div>
 
         <div id="newPlaylistForm" class="new-playlist-form hidden">
-          <input type="text" id="newPlaylistInput" placeholder="Название плейлиста..." maxlength="30">
-          <button id="savePlaylistBtn" class="pill-btn active">Создать</button>
-          <button id="cancelPlaylistBtn" class="pill-btn ghost">Отмена</button>
+          <input type="text" id="newPlaylistInput" placeholder="Назва плейлиста..." maxlength="30">
+          <button id="savePlaylistBtn" class="pill-btn active">Створити</button>
+          <button id="cancelPlaylistBtn" class="pill-btn ghost">Скасувати</button>
         </div>
+
         <div class="playlist-tools">
           <div class="search-box">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
-            <input type="text" id="searchInput" placeholder="Поиск трека...">
+            <input type="text" id="searchInput" placeholder="Пошук треку...">
           </div>
 
           <label for="fileInput" class="upload-btn">
@@ -129,19 +128,19 @@
         <ul id="playlist" class="playlist"></ul>
       </div>
 
-      <!-- Вкладка 2: Звук и FX -->
+      <!-- Вкладка 2: Звук і FX -->
       <div id="fxTab" class="tab-content">
         <div class="fx-section">
           <div class="fx-header">
-            <h3>Эквалайзер</h3>
+            <h3>Еквалайзер</h3>
             <div class="fx-actions">
               <button id="bassBoostBtn" class="pill-btn">Bass Boost</button>
-              <button id="resetEqBtn" class="pill-btn ghost">Сброс</button>
+              <button id="resetEqBtn" class="pill-btn ghost">Скинути</button>
             </div>
           </div>
 
           <div class="eq-row">
-            <span>Низы (Bass)</span>
+            <span>Низи (Bass)</span>
             <input type="range" id="eqBass" min="-12" max="12" step="1" value="0">
             <span class="eq-val" id="eqBassVal">0 dB</span>
           </div>
@@ -151,7 +150,7 @@
             <span class="eq-val" id="eqMidVal">0 dB</span>
           </div>
           <div class="eq-row">
-            <span>Верха (Treble)</span>
+            <span>Верхи (Treble)</span>
             <input type="range" id="eqTreble" min="-12" max="12" step="1" value="0">
             <span class="eq-val" id="eqTrebleVal">0 dB</span>
           </div>
@@ -159,7 +158,7 @@
 
         <div class="fx-section">
           <div class="fx-header">
-            <h3>Скорость (Slowed / Nightcore)</h3>
+            <h3>Швидкість (Slowed / Nightcore)</h3>
             <span class="speed-badge" id="speedVal">1.00x</span>
           </div>
 
@@ -167,49 +166,49 @@
 
           <div class="speed-presets">
             <button class="pill-btn" data-speed="0.82">Slowed (0.82x)</button>
-            <button class="pill-btn active" data-speed="1">Обычная (1.0x)</button>
+            <button class="pill-btn active" data-speed="1">Звичайна (1.0x)</button>
             <button class="pill-btn" data-speed="1.22">Nightcore (1.22x)</button>
           </div>
         </div>
 
         <div class="hotkeys-hint">
-          <span><b>Пробел</b> — пауза</span>
+          <span><b>Пробіл</b> — пауза</span>
           <span><b>← / →</b> — ±5 сек</span>
-          <span><b>↑ / ↓</b> — громкость</span>
+          <span><b>↑ / ↓</b> — гучність</span>
           <span><b>M</b> — мут</span>
         </div>
       </div>
 
-      <!-- Вкладка 3: Кастомный дизайн -->
+      <!-- Вкладка 3: Кастомний дизайн -->
       <div id="designTab" class="tab-content">
         <div class="fx-section">
           <div class="fx-header">
-            <h3>Готовые темы</h3>
-            <button id="resetDesignBtn" class="pill-btn ghost">Сбросить</button>
+            <h3>Готові теми</h3>
+            <button id="resetDesignBtn" class="pill-btn ghost">Скинути</button>
           </div>
           <div class="preset-grid">
             <button class="preset-btn" data-preset="cyber">
               <span class="preset-swatch" style="background: linear-gradient(135deg, #8b5cf6, #06b6d4);"></span>
-              Киберпанк
+              Кіберпанк
             </button>
             <button class="preset-btn" data-preset="crimson">
               <span class="preset-swatch" style="background: linear-gradient(135deg, #ef4444, #f97316);"></span>
-              Неон-красный
+              Неон-червоний
             </button>
             <button class="preset-btn" data-preset="matrix">
               <span class="preset-swatch" style="background: linear-gradient(135deg, #10b981, #84cc16);"></span>
-              Матрица
+              Матриця
             </button>
             <button class="preset-btn" data-preset="sunset">
               <span class="preset-swatch" style="background: linear-gradient(135deg, #ec4899, #f59e0b);"></span>
-              Закат
+              Захід сонця
             </button>
           </div>
         </div>
 
         <div class="fx-section">
           <div class="fx-header">
-            <h3>Свои цвета</h3>
+            <h3>Свої кольори</h3>
           </div>
           <div class="color-pickers">
             <label class="color-item">
@@ -229,28 +228,28 @@
 
         <div class="fx-section">
           <div class="fx-header">
-            <h3>Стиль окна</h3>
+            <h3>Стиль вікна</h3>
           </div>
 
           <div class="eq-row">
-            <span>Скругление</span>
+            <span>Заокруглення</span>
             <input type="range" id="radiusSlider" min="6" max="36" step="2" value="28">
             <span class="eq-val" id="radiusVal">28px</span>
           </div>
 
           <div class="eq-row">
-            <span>Стекло</span>
+            <span>Скло</span>
             <input type="range" id="glassSlider" min="0.02" max="0.16" step="0.01" value="0.05">
             <span class="eq-val" id="glassVal">5%</span>
           </div>
 
           <div class="toggle-list">
             <label class="toggle-row">
-              <span>Подстраивание под музыку (фон и шапка)</span>
+              <span>Підлаштування під музику (фон і шапка)</span>
               <input type="checkbox" id="dynamicBgToggle" checked>
             </label>
             <label class="toggle-row">
-              <span>Визуализатор на обложке</span>
+              <span>Візуалізатор на обкладинці</span>
               <input type="checkbox" id="visualizerToggle" checked>
             </label>
           </div>
@@ -261,8 +260,9 @@
     <audio id="audio"></audio>
   </div>
 
+  <div id="playlistMenu" class="playlist-menu hidden"></div>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
   <script src="script.js"></script>
-  <div id="playlistMenu" class="playlist-menu hidden"></div>
 </body>
 </html>
