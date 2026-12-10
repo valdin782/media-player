@@ -1,7 +1,7 @@
 let allTracks = [];
 let playlists = []; // [{ id, name, trackIds: [] }]
 
-// DOM-элементы
+// DOM-елементи
 const playerEl = document.getElementById('player');
 const audio = document.getElementById('audio');
 const cover = document.getElementById('cover');
@@ -32,7 +32,7 @@ const playlistEl = document.getElementById('playlist');
 const fileInput = document.getElementById('fileInput');
 const searchInput = document.getElementById('searchInput');
 
-// Плейлисты
+// Плейлисти
 const playlistsListEl = document.getElementById('playlistsList');
 const addPlaylistBtn = document.getElementById('addPlaylistBtn');
 const newPlaylistForm = document.getElementById('newPlaylistForm');
@@ -41,7 +41,7 @@ const savePlaylistBtn = document.getElementById('savePlaylistBtn');
 const cancelPlaylistBtn = document.getElementById('cancelPlaylistBtn');
 const playlistMenu = document.getElementById('playlistMenu');
 
-// FX / Эквалайзер / Скорость
+// FX / Еквалайзер / Швидкість
 const eqBassSlider = document.getElementById('eqBass');
 const eqMidSlider = document.getElementById('eqMid');
 const eqTrebleSlider = document.getElementById('eqTreble');
@@ -54,7 +54,7 @@ const speedSlider = document.getElementById('speedSlider');
 const speedVal = document.getElementById('speedVal');
 const speedPresetBtns = document.querySelectorAll('.speed-presets .pill-btn');
 
-// Дизайн / Кастомизация
+// Дизайн / Кастомізація
 const colorAccent1 = document.getElementById('colorAccent1');
 const colorAccent2 = document.getElementById('colorAccent2');
 const colorBg = document.getElementById('colorBg');
@@ -85,7 +85,7 @@ const DEFAULT_DESIGN = {
 
 let design = { ...DEFAULT_DESIGN };
 
-// Состояние плеера
+// Стан плеєра
 let viewPlaylistId = 'all';
 let playingPlaylistId = 'all';
 let currentTrackId = null;
@@ -155,7 +155,7 @@ async function deleteTrackFromDB(id) {
   });
 }
 
-// --- Сохранение списков и состояния ---
+// --- Збереження списків і стану ---
 function saveTrackOrder() {
   const ids = allTracks.map((t) => t.dbId).filter((id) => id != null);
   localStorage.setItem('player_order', JSON.stringify(ids));
@@ -183,7 +183,7 @@ function getTracksForPlaylist(plId) {
   return pl.trackIds.map((id) => map.get(id)).filter(Boolean);
 }
 
-// --- Цвет верхней панели (PWA / theme-color) ---
+// --- Колір верхньої панелі (PWA / theme-color) ---
 function setTitleBarColor(color) {
   let meta = document.getElementById('themeColorMeta');
   if (!meta) {
@@ -195,7 +195,7 @@ function setTitleBarColor(color) {
   meta.content = color;
 }
 
-// --- Кастомизация дизайна ---
+// --- Кастомізація дизайну ---
 function hexToRgbString(hex) {
   const clean = hex.replace('#', '');
   const r = parseInt(clean.substring(0, 2), 16) || 0;
@@ -280,7 +280,7 @@ resetDesignBtn.addEventListener('click', () => {
   applyDesign();
 });
 
-// --- Web Audio API: Визуализатор + Эквалайзер ---
+// --- Web Audio API: Візуалізатор + Еквалайзер ---
 function initAudioEngine() {
   if (audioCtx) {
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -359,7 +359,7 @@ function drawVisualizer() {
   }
 }
 
-// --- Динамический фон из обложки ---
+// --- Динамічний фон з обкладинки ---
 function updateDynamicGlow(imgEl) {
   if (!design.dynamicBg || !imgEl || !imgEl.naturalWidth) {
     glow1.style.background = design.accent1;
@@ -390,7 +390,7 @@ function updateDynamicGlow(imgEl) {
   }
 }
 
-// --- Утилиты ---
+// --- Утиліти ---
 function formatTime(sec) {
   if (isNaN(sec)) return '0:00';
   const m = Math.floor(sec / 60);
@@ -453,8 +453,8 @@ function resetPlayerUI() {
   audio.load();
   currentTrackId = null;
   setCover(null);
-  titleEl.textContent = 'Загрузи треки';
-  artistEl.textContent = 'Перетащи MP3 сюда или нажми кнопку справа';
+  titleEl.textContent = 'Завантаж треки';
+  artistEl.textContent = 'Перетягни MP3 сюди або натисни кнопку праворуч';
   progress.value = 0;
   updateSliderFill(progress);
   currentEl.textContent = '0:00';
@@ -465,12 +465,12 @@ function resetPlayerUI() {
   localStorage.removeItem('player_last_time');
 }
 
-// --- Управление плейлистами ---
+// --- Керування плейлистами ---
 function renderPlaylistsBar() {
   playlistsListEl.innerHTML = '';
 
   const items = [
-    { id: 'all', name: 'Все треки', count: allTracks.length, custom: false },
+    { id: 'all', name: 'Усі треки', count: allTracks.length, custom: false },
     ...playlists.map((pl) => ({
       id: pl.id,
       name: pl.name,
@@ -496,7 +496,7 @@ function renderPlaylistsBar() {
     if (item.custom) {
       const delBtn = document.createElement('button');
       delBtn.className = 'pl-chip-del';
-      delBtn.title = 'Удалить плейлист';
+      delBtn.title = 'Видалити плейлист';
       delBtn.textContent = '×';
       delBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -574,24 +574,24 @@ newPlaylistInput.addEventListener('keydown', (e) => {
   }
 });
 
-// Всплывающее меню добавления трека в плейлисты
+// Спливаюче меню додавання треку в плейлисти
 function openPlaylistMenu(track, anchorBtn) {
   playlistMenu.innerHTML = '';
 
   const title = document.createElement('div');
   title.className = 'playlist-menu-title';
-  title.textContent = 'Добавить в плейлист';
+  title.textContent = 'Додати в плейлист';
   playlistMenu.appendChild(title);
 
   if (!playlists.length) {
     const empty = document.createElement('div');
     empty.className = 'playlist-menu-empty';
-    empty.textContent = 'Пока нет плейлистов';
+    empty.textContent = 'Поки немає плейлистів';
     playlistMenu.appendChild(empty);
 
     const createBtn = document.createElement('button');
     createBtn.className = 'pill-btn active';
-    createBtn.textContent = '+ Создать плейлист';
+    createBtn.textContent = '+ Створити плейлист';
     createBtn.addEventListener('click', () => {
       playlistMenu.classList.add('hidden');
       openNewPlaylistForm();
@@ -646,7 +646,7 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// --- Рендер списка треков, поиск и сортировка мышкой ---
+// --- Рендер списку треків, пошук і сортування мишкою ---
 function renderPlaylist() {
   const query = searchInput.value.trim().toLowerCase();
   const visibleTracks = getTracksForPlaylist(viewPlaylistId);
@@ -664,7 +664,7 @@ function renderPlaylist() {
     const handle = document.createElement('span');
     handle.className = 'drag-handle';
     handle.textContent = '⋮⋮';
-    handle.title = 'Перетащи, чтобы изменить порядок';
+    handle.title = 'Перетягни, щоб змінити порядок';
 
     const infoDiv = document.createElement('div');
     infoDiv.className = 'pl-info';
@@ -685,7 +685,7 @@ function renderPlaylist() {
 
     const addBtn = document.createElement('button');
     addBtn.className = 'add-to-pl-btn';
-    addBtn.title = 'Добавить в плейлист';
+    addBtn.title = 'Додати в плейлист';
     addBtn.textContent = '+';
     addBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -694,7 +694,7 @@ function renderPlaylist() {
 
     const delBtn = document.createElement('button');
     delBtn.className = 'delete-btn';
-    delBtn.title = viewPlaylistId === 'all' ? 'Удалить трек навсегда' : 'Убрать из этого плейлиста';
+    delBtn.title = viewPlaylistId === 'all' ? 'Видалити трек назавжди' : 'Прибрати з цього плейлиста';
     delBtn.textContent = '×';
     delBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -713,7 +713,6 @@ function renderPlaylist() {
       playTrack();
     });
 
-    // Сортировка перетаскиванием внутри текущего плейлиста
     li.addEventListener('dragstart', (e) => {
       draggedTrackId = track.dbId;
       li.classList.add('dragging');
@@ -770,7 +769,6 @@ function renderPlaylist() {
 }
 
 async function removeTrack(dbId) {
-  // В кастомном плейлисте просто убираем трек из списка, не удаляя файл
   if (viewPlaylistId !== 'all') {
     const pl = playlists.find((p) => p.id === viewPlaylistId);
     if (pl) {
@@ -782,7 +780,6 @@ async function removeTrack(dbId) {
     return;
   }
 
-  // В "Всех треках" удаляем файл полностью из базы и из всех плейлистов
   const idx = allTracks.findIndex((t) => t.dbId === dbId);
   if (idx === -1) return;
   const track = allTracks[idx];
@@ -882,14 +879,14 @@ function getAdjacentTrack(direction) {
   return queue[nextIdx];
 }
 
-// --- Загрузка файлов и чтение тегов ---
+// --- Завантаження файлів і читання тегів ---
 function parseFileName(fileName) {
   const cleanName = fileName.replace(/\.[^/.]+$/, '');
   const parts = cleanName.split(' - ');
   if (parts.length >= 2) {
     return { artist: parts[0].trim(), title: parts.slice(1).join(' - ').trim() };
   }
-  return { artist: 'Неизвестный исполнитель', title: cleanName };
+  return { artist: 'Невідомий виконавець', title: cleanName };
 }
 
 function readAudioTags(file) {
@@ -928,7 +925,6 @@ async function handleFiles(fileList) {
   for (const file of audioFiles) {
     const meta = await readAudioTags(file);
 
-    // Проверяем, нет ли уже такого трека в базе
     const existing = allTracks.find(
       (t) =>
         t.title.toLowerCase() === meta.title.toLowerCase() &&
@@ -957,7 +953,6 @@ async function handleFiles(fileList) {
 
     if (firstNewId === null) firstNewId = dbId;
 
-    // Если открыт свой плейлист — добавляем трек туда без дублей
     if (viewPlaylistId !== 'all') {
       const pl = playlists.find((p) => p.id === viewPlaylistId);
       if (pl && !pl.trackIds.includes(dbId)) {
@@ -976,7 +971,7 @@ async function handleFiles(fileList) {
     playTrack();
   }
 }
-// Автоочистка уже существующих дубликатов из базы и плейлистов
+
 async function cleanupDuplicates() {
   const seen = new Map();
   const dupIds = new Set();
@@ -1009,7 +1004,6 @@ async function cleanupDuplicates() {
     });
   }
 
-  // Убираем повторяющиеся ID внутри каждого плейлиста и перенаправляем ссылки на оригинал
   playlists.forEach((pl) => {
     const before = pl.trackIds.join(',');
     const unique = [];
@@ -1055,7 +1049,7 @@ playerEl.addEventListener('drop', (e) => {
   if (e.dataTransfer.files?.length) handleFiles(e.dataTransfer.files);
 });
 
-// --- Кнопки плеера ---
+// --- Кнопки плеєра ---
 playBtn.addEventListener('click', () => {
   if (!allTracks.length) return;
   audio.paused ? playTrack() : pauseTrack();
@@ -1149,7 +1143,7 @@ audio.addEventListener('ended', () => {
 
 window.addEventListener('beforeunload', () => saveLastPlayedState());
 
-// --- Громкость и Mute ---
+// --- Гучність і Mute ---
 function setVolume(val) {
   const clamped = Math.max(0, Math.min(1, val));
   audio.volume = clamped;
@@ -1184,7 +1178,7 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
   });
 });
 
-// --- Эквалайзер, Bass Boost и Скорость ---
+// --- Еквалайзер, Bass Boost і Швидкість ---
 function saveFxState() {
   localStorage.setItem('player_fx', JSON.stringify({
     bass: parseFloat(eqBassSlider.value),
@@ -1244,7 +1238,7 @@ function setSpeed(val) {
 speedSlider.addEventListener('input', () => setSpeed(speedSlider.value));
 speedPresetBtns.forEach((btn) => btn.addEventListener('click', () => setSpeed(btn.dataset.speed)));
 
-// --- Горячие клавиши на странице ---
+// --- Гарячі клавіші на сторінці ---
 document.addEventListener('keydown', (e) => {
   if (document.activeElement === searchInput || document.activeElement === newPlaylistInput) return;
 
@@ -1273,6 +1267,14 @@ if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('previoustrack', () => prevBtn.click());
   navigator.mediaSession.setActionHandler('nexttrack', () => nextBtn.click());
 }
+
+// Прокрутка списку плейлистів коліщатком миші
+playlistsListEl.addEventListener('wheel', (e) => {
+  if (e.deltaY !== 0) {
+    e.preventDefault();
+    playlistsListEl.scrollLeft += e.deltaY;
+  }
+}, { passive: false });
 
 // --- Старт ---
 async function init() {
@@ -1338,11 +1340,11 @@ async function init() {
       });
     });
   } catch (err) {
-    console.error('Ошибка чтения IndexedDB:', err);
+    console.error('Помилка читання IndexedDB:', err);
   }
 
   await cleanupDuplicates();
-  
+
   renderPlaylistsBar();
   renderPlaylist();
 
@@ -1360,13 +1362,6 @@ async function init() {
   }
 }
 
-// Прокрутка списка плейлистов колёсиком мыши влево-вправо
-playlistsListEl.addEventListener('wheel', (e) => {
-  if (e.deltaY !== 0) {
-    e.preventDefault();
-    playlistsListEl.scrollLeft += e.deltaY;
-  }
-}, { passive: false });
 init();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
