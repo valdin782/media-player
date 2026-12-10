@@ -1,10 +1,14 @@
 let allTracks = [];
 let playlists = []; // [{ id, name, trackIds: [] }]
+let playNextQueue = []; // [dbId, ...]
 
 // DOM-елементи
 const playerEl = document.getElementById('player');
 const audio = document.getElementById('audio');
+const coverBox = document.getElementById('coverBox');
 const cover = document.getElementById('cover');
+const customBgEl = document.getElementById('customBg');
+const customBgDimEl = document.getElementById('customBgDim');
 const glow1 = document.getElementById('glow1');
 const glow2 = document.getElementById('glow2');
 const visualizerCanvas = document.getElementById('visualizer');
@@ -27,10 +31,17 @@ const volumeSlider = document.getElementById('volume');
 const muteBtn = document.getElementById('muteBtn');
 const volIcon = document.getElementById('volIcon');
 const muteIcon = document.getElementById('muteIcon');
+const pipBtn = document.getElementById('pipBtn');
 
 const playlistEl = document.getElementById('playlist');
 const fileInput = document.getElementById('fileInput');
 const searchInput = document.getElementById('searchInput');
+
+// Черга
+const queueBox = document.getElementById('queueBox');
+const queueTitle = document.getElementById('queueTitle');
+const queueList = document.getElementById('queueList');
+const clearQueueBtn = document.getElementById('clearQueueBtn');
 
 // Плейлисти
 const playlistsListEl = document.getElementById('playlistsList');
@@ -40,6 +51,12 @@ const newPlaylistInput = document.getElementById('newPlaylistInput');
 const savePlaylistBtn = document.getElementById('savePlaylistBtn');
 const cancelPlaylistBtn = document.getElementById('cancelPlaylistBtn');
 const playlistMenu = document.getElementById('playlistMenu');
+
+// Текст пісні
+const lyricsSearchInput = document.getElementById('lyricsSearchInput');
+const lyricsSearchBtn = document.getElementById('lyricsSearchBtn');
+const lyricsStatus = document.getElementById('lyricsStatus');
+const lyricsContainer = document.getElementById('lyricsContainer');
 
 // FX / Еквалайзер / Швидкість
 const eqBassSlider = document.getElementById('eqBass');
@@ -58,13 +75,33 @@ const speedPresetBtns = document.querySelectorAll('.speed-presets .pill-btn');
 const colorAccent1 = document.getElementById('colorAccent1');
 const colorAccent2 = document.getElementById('colorAccent2');
 const colorBg = document.getElementById('colorBg');
+const bgFileInput = document.getElementById('bgFileInput');
+const clearBgBtn = document.getElementById('clearBgBtn');
+const bgBlurSlider = document.getElementById('bgBlurSlider');
+const bgBlurVal = document.getElementById('bgBlurVal');
+const bgDimSlider = document.getElementById('bgDimSlider');
+const bgDimVal = document.getElementById('bgDimVal');
 const radiusSlider = document.getElementById('radiusSlider');
 const radiusVal = document.getElementById('radiusVal');
 const glassSlider = document.getElementById('glassSlider');
 const glassVal = document.getElementById('glassVal');
 const dynamicBgToggle = document.getElementById('dynamicBgToggle');
 const visualizerToggle = document.getElementById('visualizerToggle');
+const visStyleBtns = document.querySelectorAll('.vis-style-btns .pill-btn');
 const resetDesignBtn = document.getElementById('resetDesignBtn');
+
+// Редактор треку
+const editModal = document.getElementById('editModal');
+const closeEditModalBtn = document.getElementById('closeEditModal');
+const cancelEditBtn = document.getElementById('cancelEditBtn');
+const saveEditBtn = document.getElementById('saveEditBtn');
+const editCoverPreview = document.getElementById('editCoverPreview');
+const editCoverInput = document.getElementById('editCoverInput');
+const removeEditCoverBtn = document.getElementById('removeEditCoverBtn');
+const editTitleInput = document.getElementById('editTitleInput');
+const editArtistInput = document.getElementById('editArtistInput');
+
+const toastEl = document.getElementById('toast');
 
 const THEME_PRESETS = {
   cyber:   { accent1: '#8b5cf6', accent2: '#06b6d4', bg: '#0b0d17' },
@@ -80,7 +117,10 @@ const DEFAULT_DESIGN = {
   radius: 28,
   glass: 0.05,
   dynamicBg: true,
-  visualizer: true
+  visualizer: true,
+  visStyle: 'bars', // 'bars' | 'wave' | 'pulse'
+  bgBlur: 6,
+  bgDim: 0.45
 };
 
 let design = { ...DEFAULT_DESIGN };
@@ -97,6 +137,21 @@ let playbackSpeed = 1.0;
 let draggedTrackId = null;
 let pendingSeekTime = null;
 let lastSavedTimeSec = -1;
+let customBgUrl = null;
+let toastTimer = null;
+
+// Стан тексту пісні
+let syncedLyrics = []; // [{ time, text }]
+let activeLyricIndex = -1;
+let lyricsRequestId = 0;
+
+// Стан редактора треку
+let editingTrackId = null;
+let pendingCoverBlob = undefined; // undefined = не змінювалось, null = видалити, Blob = нова обкладинка
+let pendingCoverPreviewUrl = null;
+
+// Стан PiP
+let pipWindow = null;
 
 // Web Audio API
 let audioCtx = null;
@@ -105,19 +160,26 @@ let bassFilter = null;
 let midFilter = null;
 let trebleFilter = null;
 let boostFilter = null;
-let dataArray = null;
+let freqData = null;
+let timeData = null;
+let smoothPulse = 0;
 
-// --- IndexedDB ---
+// --- IndexedDB (v2: tracks + assets для кастомних шпалер) ---
 const DB_NAME = 'MusicPlayerDB';
+const DB_VERSION = 2;
 const STORE_NAME = 'tracks';
+const ASSETS_STORE = 'assets';
 
 function openDB() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = (e) => {
       const db = e.target.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+      }
+      if (!db.objectStoreNames.contains(ASSETS_STORE)) {
+        db.createObjectStore(ASSETS_STORE, { keyPath: 'key' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -132,6 +194,26 @@ async function saveTrackToDB(record) {
     const req = tx.objectStore(STORE_NAME).add(record);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
+  });
+}
+
+async function updateTrackInDB(id, { title, artist, coverBlob }) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const getReq = store.get(id);
+    getReq.onsuccess = () => {
+      const rec = getReq.result;
+      if (!rec) return resolve();
+      rec.title = title;
+      rec.artist = artist;
+      if (coverBlob !== undefined) rec.coverBlob = coverBlob;
+      const putReq = store.put(rec);
+      putReq.onsuccess = () => resolve();
+      putReq.onerror = () => reject(putReq.error);
+    };
+    getReq.onerror = () => reject(getReq.error);
   });
 }
 
@@ -153,6 +235,44 @@ async function deleteTrackFromDB(id) {
     req.onsuccess = () => resolve();
     req.onerror = () => reject(req.error);
   });
+}
+
+async function saveAssetToDB(key, blob) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(ASSETS_STORE, 'readwrite');
+    const req = tx.objectStore(ASSETS_STORE).put({ key, blob });
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function getAssetFromDB(key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(ASSETS_STORE, 'readonly');
+    const req = tx.objectStore(ASSETS_STORE).get(key);
+    req.onsuccess = () => resolve(req.result?.blob || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function deleteAssetFromDB(key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(ASSETS_STORE, 'readwrite');
+    const req = tx.objectStore(ASSETS_STORE).delete(key);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// --- Toast ---
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2200);
 }
 
 // --- Збереження списків і стану ---
@@ -195,6 +315,47 @@ function setTitleBarColor(color) {
   meta.content = color;
 }
 
+// --- Кастомний фон (Картинка / GIF) ---
+function applyCustomBgUI() {
+  if (customBgUrl) {
+    customBgEl.style.backgroundImage = `url("${customBgUrl}")`;
+    customBgEl.style.filter = `blur(${design.bgBlur}px)`;
+    customBgEl.classList.add('active');
+    customBgDimEl.style.background = `rgba(0, 0, 0, ${design.bgDim})`;
+    customBgDimEl.classList.add('active');
+    glow1.style.opacity = '0.2';
+    glow2.style.opacity = '0.2';
+  } else {
+    customBgEl.style.backgroundImage = '';
+    customBgEl.classList.remove('active');
+    customBgDimEl.classList.remove('active');
+    glow1.style.opacity = '0.45';
+    glow2.style.opacity = '0.45';
+  }
+}
+
+bgFileInput.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  bgFileInput.value = '';
+  if (!file || !file.type.startsWith('image/')) return;
+
+  await saveAssetToDB('custom_bg', file);
+  if (customBgUrl) URL.revokeObjectURL(customBgUrl);
+  customBgUrl = URL.createObjectURL(file);
+  applyCustomBgUI();
+  showToast('Фон оновлено');
+});
+
+clearBgBtn.addEventListener('click', async () => {
+  await deleteAssetFromDB('custom_bg');
+  if (customBgUrl) {
+    URL.revokeObjectURL(customBgUrl);
+    customBgUrl = null;
+  }
+  applyCustomBgUI();
+  showToast('Фон прибрано');
+});
+
 // --- Кастомізація дизайну ---
 function hexToRgbString(hex) {
   const clean = hex.replace('#', '');
@@ -217,17 +378,37 @@ function applyDesign() {
   colorAccent1.value = design.accent1;
   colorAccent2.value = design.accent2;
   colorBg.value = design.bg;
+
+  bgBlurSlider.value = design.bgBlur;
+  bgBlurVal.textContent = `${design.bgBlur}px`;
+  bgDimSlider.value = design.bgDim;
+  bgDimVal.textContent = `${Math.round(design.bgDim * 100)}%`;
+
   radiusSlider.value = design.radius;
   radiusVal.textContent = `${design.radius}px`;
   glassSlider.value = design.glass;
   glassVal.textContent = `${Math.round(design.glass * 100)}%`;
+
   dynamicBgToggle.checked = design.dynamicBg;
   visualizerToggle.checked = design.visualizer;
 
+  visStyleBtns.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.vis === design.visStyle);
+  });
+
+  updateSliderFill(bgBlurSlider);
+  updateSliderFill(bgDimSlider);
   updateSliderFill(radiusSlider);
   updateSliderFill(glassSlider);
 
-  visualizerCanvas.classList.toggle('hidden', !design.visualizer);
+  const showCanvas = design.visualizer && design.visStyle !== 'pulse';
+  visualizerCanvas.classList.toggle('hidden', !showCanvas);
+  if (!design.visualizer || design.visStyle !== 'pulse') {
+    coverBox.style.transform = '';
+    coverBox.style.boxShadow = '';
+  }
+
+  applyCustomBgUI();
 
   if (design.dynamicBg && cover.classList.contains('visible')) {
     updateDynamicGlow(cover);
@@ -238,6 +419,7 @@ function applyDesign() {
   }
 
   localStorage.setItem('player_design', JSON.stringify(design));
+  syncPipUI();
 }
 
 document.querySelectorAll('.preset-btn').forEach((btn) => {
@@ -255,24 +437,19 @@ colorAccent1.addEventListener('input', () => { design.accent1 = colorAccent1.val
 colorAccent2.addEventListener('input', () => { design.accent2 = colorAccent2.value; applyDesign(); });
 colorBg.addEventListener('input', () => { design.bg = colorBg.value; applyDesign(); });
 
-radiusSlider.addEventListener('input', () => {
-  design.radius = parseInt(radiusSlider.value, 10);
-  applyDesign();
-});
+bgBlurSlider.addEventListener('input', () => { design.bgBlur = parseInt(bgBlurSlider.value, 10); applyDesign(); });
+bgDimSlider.addEventListener('input', () => { design.bgDim = parseFloat(bgDimSlider.value); applyDesign(); });
+radiusSlider.addEventListener('input', () => { design.radius = parseInt(radiusSlider.value, 10); applyDesign(); });
+glassSlider.addEventListener('input', () => { design.glass = parseFloat(glassSlider.value); applyDesign(); });
 
-glassSlider.addEventListener('input', () => {
-  design.glass = parseFloat(glassSlider.value);
-  applyDesign();
-});
+dynamicBgToggle.addEventListener('change', () => { design.dynamicBg = dynamicBgToggle.checked; applyDesign(); });
+visualizerToggle.addEventListener('change', () => { design.visualizer = visualizerToggle.checked; applyDesign(); });
 
-dynamicBgToggle.addEventListener('change', () => {
-  design.dynamicBg = dynamicBgToggle.checked;
-  applyDesign();
-});
-
-visualizerToggle.addEventListener('change', () => {
-  design.visualizer = visualizerToggle.checked;
-  applyDesign();
+visStyleBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    design.visStyle = btn.dataset.vis;
+    applyDesign();
+  });
 });
 
 resetDesignBtn.addEventListener('click', () => {
@@ -280,7 +457,7 @@ resetDesignBtn.addEventListener('click', () => {
   applyDesign();
 });
 
-// --- Web Audio API: Візуалізатор + Еквалайзер ---
+// --- Web Audio API: Візуалізатор (3 стилі) + Еквалайзер ---
 function initAudioEngine() {
   if (audioCtx) {
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -314,8 +491,9 @@ function initAudioEngine() {
   trebleFilter.gain.value = parseFloat(eqTrebleSlider.value);
 
   analyser = audioCtx.createAnalyser();
-  analyser.fftSize = 128;
-  dataArray = new Uint8Array(analyser.frequencyBinCount);
+  analyser.fftSize = 256;
+  freqData = new Uint8Array(analyser.frequencyBinCount);
+  timeData = new Uint8Array(analyser.fftSize);
 
   source
     .connect(boostFilter)
@@ -335,9 +513,57 @@ function drawVisualizer() {
   const h = visualizerCanvas.height = visualizerCanvas.clientHeight;
   visCtx.clearRect(0, 0, w, h);
 
-  if (!design.visualizer || !analyser || audio.paused) return;
+  if (!design.visualizer || !analyser || audio.paused) {
+    if (smoothPulse > 0.001) {
+      smoothPulse *= 0.85;
+      coverBox.style.transform = smoothPulse > 0.002 ? `scale(${1 + smoothPulse})` : '';
+      if (smoothPulse <= 0.002) coverBox.style.boxShadow = '';
+    }
+    return;
+  }
 
-  analyser.getByteFrequencyData(dataArray);
+  if (design.visStyle === 'pulse') {
+    analyser.getByteFrequencyData(freqData);
+    let bassSum = 0;
+    for (let i = 0; i < 8; i++) bassSum += freqData[i];
+    const bassNorm = bassSum / (8 * 255);
+    const target = Math.pow(bassNorm, 1.6) * 0.065;
+    smoothPulse += (target - smoothPulse) * 0.35;
+
+    coverBox.style.transform = `scale(${(1 + smoothPulse).toFixed(4)})`;
+    const glowSize = Math.round(18 + bassNorm * 34);
+    const glowAlpha = (0.2 + bassNorm * 0.45).toFixed(2);
+    coverBox.style.boxShadow = `0 12px ${glowSize}px rgba(${hexToRgbString(design.accent2)}, ${glowAlpha})`;
+    return;
+  }
+
+  if (design.visStyle === 'wave') {
+    analyser.getByteTimeDomainData(timeData);
+    const grad = visCtx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, design.accent1);
+    grad.addColorStop(1, design.accent2);
+
+    visCtx.lineWidth = 2.5;
+    visCtx.strokeStyle = grad;
+    visCtx.shadowColor = design.accent2;
+    visCtx.shadowBlur = 10;
+    visCtx.beginPath();
+
+    const slice = w / timeData.length;
+    for (let i = 0; i < timeData.length; i++) {
+      const v = timeData[i] / 128.0;
+      const y = (v * h) / 2;
+      const x = i * slice;
+      if (i === 0) visCtx.moveTo(x, y);
+      else visCtx.lineTo(x, y);
+    }
+    visCtx.stroke();
+    visCtx.shadowBlur = 0;
+    return;
+  }
+
+  // Класичні стовпчики
+  analyser.getByteFrequencyData(freqData);
   const bars = 36;
   const gap = 3;
   const barWidth = (w - gap * (bars - 1)) / bars;
@@ -348,7 +574,7 @@ function drawVisualizer() {
   visCtx.fillStyle = grad;
 
   for (let i = 0; i < bars; i++) {
-    const val = dataArray[i] / 255;
+    const val = freqData[i] / 255;
     const barH = Math.max(3, val * (h - 10));
     const x = i * (barWidth + gap);
     const y = h - barH;
@@ -389,6 +615,413 @@ function updateDynamicGlow(imgEl) {
     setTitleBarColor(design.bg);
   }
 }
+
+// --- Синхронні тексти пісень (LRCLIB) ---
+function parseLRC(lrcText) {
+  const lines = [];
+  const regex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)/;
+  lrcText.split('\n').forEach((raw) => {
+    const m = raw.match(regex);
+    if (!m) return;
+    const min = parseInt(m[1], 10);
+    const sec = parseInt(m[2], 10);
+    const msStr = m[3] || '0';
+    const ms = parseInt(msStr.padEnd(3, '0'), 10) / 1000;
+    const text = m[4].trim();
+    if (text) lines.push({ time: min * 60 + sec + ms, text });
+  });
+  return lines.sort((a, b) => a.time - b.time);
+}
+
+function renderLyricsUI(parsedLines, plainText = null) {
+  lyricsContainer.innerHTML = '';
+  syncedLyrics = parsedLines || [];
+  activeLyricIndex = -1;
+
+  if (syncedLyrics.length) {
+    lyricsStatus.classList.add('hidden');
+    syncedLyrics.forEach((line, i) => {
+      const div = document.createElement('div');
+      div.className = 'lyric-line';
+      div.dataset.index = i;
+      div.textContent = line.text;
+      div.addEventListener('click', () => {
+        if (audio.duration) {
+          audio.currentTime = line.time;
+          if (audio.paused) playTrack();
+        }
+      });
+      lyricsContainer.appendChild(div);
+    });
+    syncActiveLyric();
+  } else if (plainText) {
+    lyricsStatus.textContent = 'Звичайний текст (без таймкодів)';
+    lyricsStatus.classList.remove('hidden');
+    const div = document.createElement('div');
+    div.className = 'lyric-plain';
+    div.textContent = plainText;
+    lyricsContainer.appendChild(div);
+  } else {
+    lyricsStatus.textContent = 'Текст не знайдено. Спробуй ввести назву вручну зверху.';
+    lyricsStatus.classList.remove('hidden');
+  }
+}
+
+function syncActiveLyric() {
+  if (!syncedLyrics.length) return;
+  const now = audio.currentTime + 0.15;
+  let idx = -1;
+  for (let i = 0; i < syncedLyrics.length; i++) {
+    if (syncedLyrics[i].time <= now) idx = i;
+    else break;
+  }
+
+  if (idx !== activeLyricIndex) {
+    activeLyricIndex = idx;
+    const nodes = lyricsContainer.querySelectorAll('.lyric-line');
+    nodes.forEach((el, i) => el.classList.toggle('active', i === idx));
+
+    const isLyricsTabOpen = document.getElementById('lyricsTab').classList.contains('active');
+    if (idx >= 0 && nodes[idx] && isLyricsTabOpen) {
+      nodes[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+}
+
+async function fetchLyrics(customQuery = null) {
+  const track = allTracks.find((t) => t.dbId === currentTrackId);
+  if (!track && !customQuery) {
+    syncedLyrics = [];
+    lyricsContainer.innerHTML = '';
+    lyricsStatus.textContent = 'Увімкни трек, щоб завантажити текст';
+    lyricsStatus.classList.remove('hidden');
+    return;
+  }
+
+  const reqId = ++lyricsRequestId;
+  syncedLyrics = [];
+  lyricsContainer.innerHTML = '';
+  lyricsStatus.textContent = 'Шукаю текст пісні...';
+  lyricsStatus.classList.remove('hidden');
+
+  const isUnknownArtist = !track?.artist || /невідомий|неизвестный|unknown/i.test(track.artist);
+  const query = customQuery || (isUnknownArtist ? track.title : `${track.artist} ${track.title}`);
+  if (!customQuery) lyricsSearchInput.value = query;
+
+  try {
+    const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(query)}`);
+    if (!res.ok) throw new Error('LRCLIB error');
+    const data = await res.json();
+    if (reqId !== lyricsRequestId) return;
+
+    if (!Array.isArray(data) || !data.length) {
+      renderLyricsUI([], null);
+      return;
+    }
+
+    const withSynced = data.find((item) => item.syncedLyrics);
+    if (withSynced) {
+      renderLyricsUI(parseLRC(withSynced.syncedLyrics), withSynced.plainLyrics);
+      return;
+    }
+
+    const withPlain = data.find((item) => item.plainLyrics);
+    renderLyricsUI([], withPlain ? withPlain.plainLyrics : null);
+  } catch {
+    if (reqId !== lyricsRequestId) return;
+    lyricsStatus.textContent = 'Не вдалося завантажити текст (перевір інтернет)';
+    lyricsStatus.classList.remove('hidden');
+  }
+}
+
+lyricsSearchBtn.addEventListener('click', () => {
+  const q = lyricsSearchInput.value.trim();
+  if (q) fetchLyrics(q);
+});
+
+lyricsSearchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const q = lyricsSearchInput.value.trim();
+    if (q) fetchLyrics(q);
+  }
+});
+
+// --- Плаваючий міні-плеєр (Document Picture-in-Picture) ---
+function syncPipUI() {
+  if (!pipWindow || pipWindow.closed) return;
+  const doc = pipWindow.document;
+  const track = allTracks.find((t) => t.dbId === currentTrackId);
+
+  doc.documentElement.style.setProperty('--accent1', design.accent1);
+  doc.documentElement.style.setProperty('--accent2', design.accent2);
+  doc.documentElement.style.setProperty('--bg', design.bg);
+
+  const img = doc.getElementById('pipCover');
+  const title = doc.getElementById('pipTitle');
+  const artist = doc.getElementById('pipArtist');
+  const playIco = doc.getElementById('pipPlayIcon');
+  const pauseIco = doc.getElementById('pipPauseIcon');
+  const bar = doc.getElementById('pipProgress');
+
+  if (title) title.textContent = track ? track.title : 'Немає треку';
+  if (artist) artist.textContent = track ? track.artist : '—';
+  if (img) {
+    if (track?.cover) {
+      img.src = track.cover;
+      img.style.display = 'block';
+    } else {
+      img.style.display = 'none';
+    }
+  }
+  if (playIco && pauseIco) {
+    playIco.style.display = audio.paused ? 'block' : 'none';
+    pauseIco.style.display = audio.paused ? 'none' : 'block';
+  }
+  if (bar && audio.duration) {
+    bar.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
+  }
+}
+
+async function togglePip() {
+  if (pipWindow && !pipWindow.closed) {
+    pipWindow.close();
+    return;
+  }
+
+  if (!('documentPictureInPicture' in window)) {
+    showToast('Міні-плеєр підтримується лише в Chrome / Edge');
+    return;
+  }
+
+  try {
+    pipWindow = await window.documentPictureInPicture.requestWindow({
+      width: 350,
+      height: 126
+    });
+  } catch {
+    return;
+  }
+
+  pipBtn.classList.add('active');
+  const doc = pipWindow.document;
+  doc.title = 'Міні-плеєр';
+
+  const style = doc.createElement('style');
+  style.textContent = `
+    :root { --accent1: ${design.accent1}; --accent2: ${design.accent2}; --bg: ${design.bg}; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: #f3f4f6;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .cover-wrap {
+      width: 64px; height: 64px; border-radius: 12px; overflow: hidden; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+    }
+    .cover-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .meta { flex: 1; min-width: 0; }
+    .t { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .a { font-size: 12px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .btns { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+    button {
+      background: rgba(255,255,255,0.08); border: none; color: #fff;
+      width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    button:hover { background: rgba(255,255,255,0.18); }
+    button.main { background: linear-gradient(135deg, var(--accent1), var(--accent2)); width: 34px; height: 34px; }
+    button svg { width: 16px; height: 16px; }
+    .prog-track {
+      height: 5px; background: rgba(255,255,255,0.14); border-radius: 999px;
+      overflow: hidden; cursor: pointer; margin-top: 10px;
+    }
+    .prog-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(to right, var(--accent1), var(--accent2));
+    }
+  `;
+  doc.head.appendChild(style);
+
+  doc.body.innerHTML = `
+    <div class="row">
+      <div class="cover-wrap"><img id="pipCover" alt=""></div>
+      <div class="meta">
+        <div class="t" id="pipTitle">—</div>
+        <div class="a" id="pipArtist">—</div>
+        <div class="btns">
+          <button id="pipPrev" title="Попередній"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
+          <button id="pipPlay" class="main" title="Грати / Пауза">
+            <svg id="pipPlayIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="pipPauseIcon" style="display:none" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6zm8-14v14h4V5z"/></svg>
+          </button>
+          <button id="pipNext" title="Наступний"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="prog-track" id="pipProgTrack"><div class="prog-fill" id="pipProgress"></div></div>
+  `;
+
+  doc.getElementById('pipPrev').addEventListener('click', () => prevBtn.click());
+  doc.getElementById('pipNext').addEventListener('click', () => nextBtn.click());
+  doc.getElementById('pipPlay').addEventListener('click', () => playBtn.click());
+  doc.getElementById('pipProgTrack').addEventListener('click', (e) => {
+    if (!audio.duration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    audio.currentTime = ratio * audio.duration;
+    syncPipUI();
+  });
+
+  pipWindow.addEventListener('pagehide', () => {
+    pipWindow = null;
+    pipBtn.classList.remove('active');
+  });
+
+  syncPipUI();
+}
+
+pipBtn.addEventListener('click', togglePip);
+
+// --- Черга "Грати наступним" ---
+function addToQueue(dbId) {
+  playNextQueue.push(dbId);
+  renderQueue();
+  const tr = allTracks.find((t) => t.dbId === dbId);
+  showToast(`У черзі: ${tr ? tr.title : 'трек'}`);
+}
+
+function renderQueue() {
+  playNextQueue = playNextQueue.filter((id) => allTracks.some((t) => t.dbId === id));
+  if (!playNextQueue.length) {
+    queueBox.classList.add('hidden');
+    return;
+  }
+
+  queueBox.classList.remove('hidden');
+  queueTitle.textContent = `Грати наступним (${playNextQueue.length})`;
+  queueList.innerHTML = '';
+
+  playNextQueue.forEach((id, idx) => {
+    const tr = allTracks.find((t) => t.dbId === id);
+    if (!tr) return;
+
+    const chip = document.createElement('div');
+    chip.className = 'queue-chip';
+
+    const span = document.createElement('span');
+    span.textContent = `${idx + 1}. ${tr.title}`;
+
+    const btn = document.createElement('button');
+    btn.textContent = '×';
+    btn.title = 'Прибрати з черги';
+    btn.addEventListener('click', () => {
+      playNextQueue.splice(idx, 1);
+      renderQueue();
+    });
+
+    chip.appendChild(span);
+    chip.appendChild(btn);
+    queueList.appendChild(chip);
+  });
+}
+
+clearQueueBtn.addEventListener('click', () => {
+  playNextQueue = [];
+  renderQueue();
+});
+
+// --- Редактор треку ---
+function openEditModal(track) {
+  editingTrackId = track.dbId;
+  pendingCoverBlob = undefined;
+  if (pendingCoverPreviewUrl) {
+    URL.revokeObjectURL(pendingCoverPreviewUrl);
+    pendingCoverPreviewUrl = null;
+  }
+
+  editTitleInput.value = track.title;
+  editArtistInput.value = track.artist;
+  editCoverPreview.src = track.cover || '';
+  editModal.classList.remove('hidden');
+  editTitleInput.focus();
+}
+
+function closeEditModal() {
+  editModal.classList.add('hidden');
+  editingTrackId = null;
+  pendingCoverBlob = undefined;
+  if (pendingCoverPreviewUrl) {
+    URL.revokeObjectURL(pendingCoverPreviewUrl);
+    pendingCoverPreviewUrl = null;
+  }
+}
+
+editCoverInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  editCoverInput.value = '';
+  if (!file || !file.type.startsWith('image/')) return;
+  pendingCoverBlob = file;
+  if (pendingCoverPreviewUrl) URL.revokeObjectURL(pendingCoverPreviewUrl);
+  pendingCoverPreviewUrl = URL.createObjectURL(file);
+  editCoverPreview.src = pendingCoverPreviewUrl;
+});
+
+removeEditCoverBtn.addEventListener('click', () => {
+  pendingCoverBlob = null;
+  editCoverPreview.removeAttribute('src');
+});
+
+saveEditBtn.addEventListener('click', async () => {
+  const track = allTracks.find((t) => t.dbId === editingTrackId);
+  if (!track) return closeEditModal();
+
+  const newTitle = editTitleInput.value.trim() || track.title;
+  const newArtist = editArtistInput.value.trim() || 'Невідомий виконавець';
+
+  await updateTrackInDB(track.dbId, {
+    title: newTitle,
+    artist: newArtist,
+    coverBlob: pendingCoverBlob
+  });
+
+  track.title = newTitle;
+  track.artist = newArtist;
+
+  if (pendingCoverBlob !== undefined) {
+    if (track.cover?.startsWith('blob:')) URL.revokeObjectURL(track.cover);
+    track.cover = pendingCoverBlob ? URL.createObjectURL(pendingCoverBlob) : null;
+  }
+
+  if (track.dbId === currentTrackId) {
+    titleEl.textContent = track.title;
+    artistEl.textContent = track.artist;
+    setCover(track.cover);
+    updateMediaSession(track);
+    syncPipUI();
+    fetchLyrics();
+  }
+
+  renderPlaylist();
+  renderQueue();
+  closeEditModal();
+  showToast('Трек збережено');
+});
+
+closeEditModalBtn.addEventListener('click', closeEditModal);
+cancelEditBtn.addEventListener('click', closeEditModal);
+editModal.addEventListener('click', (e) => {
+  if (e.target === editModal) closeEditModal();
+});
 
 // --- Утиліти ---
 function formatTime(sec) {
@@ -463,6 +1096,8 @@ function resetPlayerUI() {
   pauseIcon.classList.add('hidden');
   localStorage.removeItem('player_last_track_id');
   localStorage.removeItem('player_last_time');
+  fetchLyrics();
+  syncPipUI();
 }
 
 // --- Керування плейлистами ---
@@ -519,11 +1154,7 @@ function renderPlaylistsBar() {
 function createPlaylist(name) {
   const trimmed = name.trim();
   if (!trimmed) return;
-  const newPl = {
-    id: 'pl_' + Date.now(),
-    name: trimmed,
-    trackIds: []
-  };
+  const newPl = { id: 'pl_' + Date.now(), name: trimmed, trackIds: [] };
   playlists.push(newPl);
   savePlaylists();
   viewPlaylistId = newPl.id;
@@ -539,9 +1170,7 @@ function deletePlaylist(plId) {
     viewPlaylistId = 'all';
     localStorage.setItem('player_view_playlist', 'all');
   }
-  if (playingPlaylistId === plId) {
-    playingPlaylistId = 'all';
-  }
+  if (playingPlaylistId === plId) playingPlaylistId = 'all';
   renderPlaylistsBar();
   renderPlaylist();
 }
@@ -574,7 +1203,6 @@ newPlaylistInput.addEventListener('keydown', (e) => {
   }
 });
 
-// Спливаюче меню додавання треку в плейлисти
 function openPlaylistMenu(track, anchorBtn) {
   playlistMenu.innerHTML = '';
 
@@ -646,7 +1274,7 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// --- Рендер списку треків, пошук і сортування мишкою ---
+// --- Рендер списку треків ---
 function renderPlaylist() {
   const query = searchInput.value.trim().toLowerCase();
   const visibleTracks = getTracksForPlaylist(viewPlaylistId);
@@ -683,8 +1311,29 @@ function renderPlaylist() {
     const actionsDiv = document.createElement('div');
     actionsDiv.className = 'pl-actions';
 
+    // Грати наступним
+    const qBtn = document.createElement('button');
+    qBtn.className = 'track-action-btn';
+    qBtn.title = 'Грати наступним';
+    qBtn.textContent = '⏭';
+    qBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      addToQueue(track.dbId);
+    });
+
+    // Редагувати трек
+    const editBtn = document.createElement('button');
+    editBtn.className = 'track-action-btn';
+    editBtn.title = 'Редагувати трек';
+    editBtn.textContent = '✎';
+    editBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openEditModal(track);
+    });
+
+    // Додати в плейлист
     const addBtn = document.createElement('button');
-    addBtn.className = 'add-to-pl-btn';
+    addBtn.className = 'track-action-btn';
     addBtn.title = 'Додати в плейлист';
     addBtn.textContent = '+';
     addBtn.addEventListener('click', (e) => {
@@ -692,8 +1341,9 @@ function renderPlaylist() {
       openPlaylistMenu(track, addBtn);
     });
 
+    // Видалити
     const delBtn = document.createElement('button');
-    delBtn.className = 'delete-btn';
+    delBtn.className = 'track-action-btn delete-btn';
     delBtn.title = viewPlaylistId === 'all' ? 'Видалити трек назавжди' : 'Прибрати з цього плейлиста';
     delBtn.textContent = '×';
     delBtn.addEventListener('click', (e) => {
@@ -701,6 +1351,8 @@ function renderPlaylist() {
       removeTrack(track.dbId);
     });
 
+    actionsDiv.appendChild(qBtn);
+    actionsDiv.appendChild(editBtn);
     actionsDiv.appendChild(addBtn);
     actionsDiv.appendChild(delBtn);
 
@@ -731,9 +1383,7 @@ function renderPlaylist() {
       li.classList.add('drag-over');
     });
 
-    li.addEventListener('dragleave', () => {
-      li.classList.remove('drag-over');
-    });
+    li.addEventListener('dragleave', () => li.classList.remove('drag-over'));
 
     li.addEventListener('drop', (e) => {
       if (draggedTrackId === null || draggedTrackId === track.dbId) return;
@@ -792,10 +1442,12 @@ async function removeTrack(dbId) {
   playlists.forEach((pl) => {
     pl.trackIds = pl.trackIds.filter((id) => id !== dbId);
   });
+  playNextQueue = playNextQueue.filter((id) => id !== dbId);
 
   saveTrackOrder();
   savePlaylists();
   renderPlaylistsBar();
+  renderQueue();
 
   if (allTracks.length === 0) {
     resetPlayerUI();
@@ -835,6 +1487,8 @@ function loadTrackById(dbId, plId = viewPlaylistId, restoreTime = null) {
   currentEl.textContent = '0:00';
   durationEl.textContent = '0:00';
   renderPlaylist();
+  fetchLyrics();
+  syncPipUI();
 
   if (restoreTime === null) {
     saveLastPlayedState(0);
@@ -858,6 +1512,19 @@ function pauseTrack() {
 }
 
 function getAdjacentTrack(direction) {
+  // Спочатку беремо з черги "Грати наступним"
+  if (direction === 1 && playNextQueue.length > 0) {
+    while (playNextQueue.length > 0) {
+      const nextId = playNextQueue.shift();
+      const queuedTrack = allTracks.find((t) => t.dbId === nextId);
+      if (queuedTrack) {
+        renderQueue();
+        return queuedTrack;
+      }
+    }
+    renderQueue();
+  }
+
   let queue = getTracksForPlaylist(playingPlaylistId);
   if (!queue.length) {
     playingPlaylistId = 'all';
@@ -991,9 +1658,7 @@ async function cleanupDuplicates() {
 
   if (dupIds.size > 0) {
     changed = true;
-    for (const id of dupIds) {
-      await deleteTrackFromDB(id);
-    }
+    for (const id of dupIds) await deleteTrackFromDB(id);
     allTracks = allTracks.filter((t) => {
       if (dupIds.has(t.dbId)) {
         if (t.src?.startsWith('blob:')) URL.revokeObjectURL(t.src);
@@ -1038,9 +1703,7 @@ playerEl.addEventListener('dragover', (e) => {
   playerEl.classList.add('dragover');
 });
 
-playerEl.addEventListener('dragleave', () => {
-  playerEl.classList.remove('dragover');
-});
+playerEl.addEventListener('dragleave', () => playerEl.classList.remove('dragover'));
 
 playerEl.addEventListener('drop', (e) => {
   if (draggedTrackId !== null) return;
@@ -1084,12 +1747,14 @@ repeatBtn.addEventListener('click', () => {
 audio.addEventListener('play', () => {
   playIcon.classList.add('hidden');
   pauseIcon.classList.remove('hidden');
+  syncPipUI();
 });
 
 audio.addEventListener('pause', () => {
   playIcon.classList.remove('hidden');
   pauseIcon.classList.add('hidden');
   saveLastPlayedState();
+  syncPipUI();
 });
 
 audio.addEventListener('loadedmetadata', () => {
@@ -1104,6 +1769,7 @@ audio.addEventListener('loadedmetadata', () => {
     currentEl.textContent = formatTime(safeTime);
     pendingSeekTime = null;
   }
+  syncPipUI();
 });
 
 audio.addEventListener('timeupdate', () => {
@@ -1111,6 +1777,8 @@ audio.addEventListener('timeupdate', () => {
     progress.value = (audio.currentTime / audio.duration) * 100;
     updateSliderFill(progress);
     currentEl.textContent = formatTime(audio.currentTime);
+    syncActiveLyric();
+    syncPipUI();
 
     const sec = Math.floor(audio.currentTime);
     if (sec !== lastSavedTimeSec) {
@@ -1125,6 +1793,8 @@ progress.addEventListener('input', () => {
     audio.currentTime = (progress.value / 100) * audio.duration;
     updateSliderFill(progress);
     saveLastPlayedState();
+    syncActiveLyric();
+    syncPipUI();
   }
 });
 
@@ -1175,6 +1845,7 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
     document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById(btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'lyricsTab') syncActiveLyric();
   });
 });
 
@@ -1240,7 +1911,8 @@ speedPresetBtns.forEach((btn) => btn.addEventListener('click', () => setSpeed(bt
 
 // --- Гарячі клавіші на сторінці ---
 document.addEventListener('keydown', (e) => {
-  if (document.activeElement === searchInput || document.activeElement === newPlaylistInput) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
   if (e.code === 'Space') {
     e.preventDefault();
@@ -1282,6 +1954,12 @@ async function init() {
     const savedDesign = JSON.parse(localStorage.getItem('player_design'));
     if (savedDesign) design = { ...DEFAULT_DESIGN, ...savedDesign };
   } catch {}
+
+  try {
+    const bgBlob = await getAssetFromDB('custom_bg');
+    if (bgBlob) customBgUrl = URL.createObjectURL(bgBlob);
+  } catch {}
+
   applyDesign();
 
   const savedVol = localStorage.getItem('player_volume');
@@ -1347,6 +2025,7 @@ async function init() {
 
   renderPlaylistsBar();
   renderPlaylist();
+  renderQueue();
 
   if (allTracks.length) {
     const lastId = parseInt(localStorage.getItem('player_last_track_id'), 10);
