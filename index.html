@@ -11,13 +11,15 @@
 </head>
 <body>
   <div class="titlebar-drag"></div>
+  <div class="custom-bg" id="customBg"></div>
+  <div class="custom-bg-dim" id="customBgDim"></div>
   <div class="bg-glow bg-glow-1" id="glow1"></div>
   <div class="bg-glow bg-glow-2" id="glow2"></div>
 
   <div class="player" id="player">
     <!-- Ліва колонка: обкладинка та керування -->
     <div class="player-main">
-      <div class="cover-box">
+      <div class="cover-box" id="coverBox">
         <div class="cover-placeholder" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M9 18V5l12-2v13" stroke-linecap="round" stroke-linejoin="round"/>
@@ -82,6 +84,12 @@
           </svg>
         </button>
         <input type="range" id="volume" min="0" max="1" step="0.01" value="0.7">
+        <button id="pipBtn" class="mute-btn pip-btn" title="Міні-плеєр поверх усіх вікон">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/>
+          </svg>
+        </button>
       </div>
     </div>
 
@@ -90,6 +98,7 @@
       <div class="panel-top">
         <div class="tabs">
           <button class="tab-btn active" data-tab="playlistTab">Плейлист</button>
+          <button class="tab-btn" data-tab="lyricsTab">Текст</button>
           <button class="tab-btn" data-tab="fxTab">Звук і FX</button>
           <button class="tab-btn" data-tab="designTab">Дизайн</button>
         </div>
@@ -125,10 +134,35 @@
           <input type="file" id="fileInput" accept="audio/*" multiple hidden>
         </div>
 
+        <!-- Черга "Грати наступним" -->
+        <div id="queueBox" class="queue-box hidden">
+          <div class="queue-header">
+            <span id="queueTitle">Грати наступним (0)</span>
+            <button id="clearQueueBtn" class="queue-clear-btn">Очистити</button>
+          </div>
+          <div id="queueList" class="queue-list"></div>
+        </div>
+
         <ul id="playlist" class="playlist"></ul>
       </div>
 
-      <!-- Вкладка 2: Звук і FX -->
+      <!-- Вкладка 2: Синхронні тексти пісень -->
+      <div id="lyricsTab" class="tab-content">
+        <div class="lyrics-tools">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" id="lyricsSearchInput" placeholder="Уточнити запит (виконавець - назва)...">
+          </div>
+          <button id="lyricsSearchBtn" class="pill-btn active">Знайти</button>
+        </div>
+
+        <div id="lyricsStatus" class="lyrics-status">Увімкни трек, щоб завантажити текст</div>
+        <div id="lyricsContainer" class="lyrics-container"></div>
+      </div>
+
+      <!-- Вкладка 3: Звук і FX -->
       <div id="fxTab" class="tab-content">
         <div class="fx-section">
           <div class="fx-header">
@@ -179,7 +213,7 @@
         </div>
       </div>
 
-      <!-- Вкладка 3: Кастомний дизайн -->
+      <!-- Вкладка 4: Кастомний дизайн -->
       <div id="designTab" class="tab-content">
         <div class="fx-section">
           <div class="fx-header">
@@ -228,7 +262,30 @@
 
         <div class="fx-section">
           <div class="fx-header">
-            <h3>Стиль вікна</h3>
+            <h3>Свій фон (Картинка / GIF)</h3>
+            <div class="fx-actions">
+              <label for="bgFileInput" class="pill-btn active" style="cursor:pointer;">Завантажити</label>
+              <button id="clearBgBtn" class="pill-btn ghost">Прибрати</button>
+              <input type="file" id="bgFileInput" accept="image/*" hidden>
+            </div>
+          </div>
+
+          <div class="eq-row">
+            <span>Розмиття</span>
+            <input type="range" id="bgBlurSlider" min="0" max="24" step="1" value="6">
+            <span class="eq-val" id="bgBlurVal">6px</span>
+          </div>
+
+          <div class="eq-row">
+            <span>Затемнення</span>
+            <input type="range" id="bgDimSlider" min="0" max="0.85" step="0.05" value="0.45">
+            <span class="eq-val" id="bgDimVal">45%</span>
+          </div>
+        </div>
+
+        <div class="fx-section">
+          <div class="fx-header">
+            <h3>Стиль вікна та візуалізатор</h3>
           </div>
 
           <div class="eq-row">
@@ -239,8 +296,17 @@
 
           <div class="eq-row">
             <span>Скло</span>
-            <input type="range" id="glassSlider" min="0.02" max="0.16" step="0.01" value="0.05">
+            <input type="range" id="glassSlider" min="0.02" max="0.18" step="0.01" value="0.05">
             <span class="eq-val" id="glassVal">5%</span>
+          </div>
+
+          <div class="vis-style-row">
+            <span>Стиль візуалізатора</span>
+            <div class="vis-style-btns">
+              <button class="pill-btn" data-vis="bars">Стовпчики</button>
+              <button class="pill-btn" data-vis="wave">Хвиля</button>
+              <button class="pill-btn" data-vis="pulse">Пульсація</button>
+            </div>
           </div>
 
           <div class="toggle-list">
@@ -249,7 +315,7 @@
               <input type="checkbox" id="dynamicBgToggle" checked>
             </label>
             <label class="toggle-row">
-              <span>Візуалізатор на обкладинці</span>
+              <span>Увімкнути візуалізатор</span>
               <input type="checkbox" id="visualizerToggle" checked>
             </label>
           </div>
@@ -260,7 +326,47 @@
     <audio id="audio"></audio>
   </div>
 
+  <!-- Спливаюче меню плейлистів -->
   <div id="playlistMenu" class="playlist-menu hidden"></div>
+
+  <!-- Модальне вікно редагування треку -->
+  <div id="editModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Редагувати трек</h3>
+        <button id="closeEditModal" class="modal-close">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="edit-cover-row">
+          <img id="editCoverPreview" class="edit-cover-preview" alt="">
+          <div class="edit-cover-actions">
+            <label for="editCoverInput" class="pill-btn active" style="cursor:pointer;">Змінити обкладинку</label>
+            <button id="removeEditCoverBtn" class="pill-btn ghost">Видалити обкладинку</button>
+            <input type="file" id="editCoverInput" accept="image/*" hidden>
+          </div>
+        </div>
+
+        <label class="modal-field">
+          <span>Назва треку</span>
+          <input type="text" id="editTitleInput" placeholder="Назва">
+        </label>
+
+        <label class="modal-field">
+          <span>Виконавець</span>
+          <input type="text" id="editArtistInput" placeholder="Виконавець">
+        </label>
+      </div>
+
+      <div class="modal-footer">
+        <button id="cancelEditBtn" class="pill-btn ghost">Скасувати</button>
+        <button id="saveEditBtn" class="pill-btn active">Зберегти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Повідомлення (toast) -->
+  <div id="toast" class="toast hidden"></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
   <script src="script.js"></script>
