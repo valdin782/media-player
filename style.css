@@ -28,7 +28,29 @@ body {
   transition: background 0.3s ease;
 }
 
-/* Фоновые световые пятна */
+/* Кастомні шпалери / GIF */
+.custom-bg,
+.custom-bg-dim {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.custom-bg.active {
+  opacity: 1;
+  background-size: cover;
+  background-position: center;
+  transform: scale(1.08);
+}
+
+.custom-bg-dim.active {
+  opacity: 1;
+}
+
+/* Фонові світлові плями */
 .bg-glow {
   position: fixed;
   width: 460px;
@@ -38,7 +60,7 @@ body {
   opacity: 0.45;
   z-index: 0;
   pointer-events: none;
-  transition: background 0.6s ease;
+  transition: background 0.6s ease, opacity 0.4s ease;
 }
 
 .bg-glow-1 {
@@ -53,12 +75,12 @@ body {
   right: -100px;
 }
 
-/* Основная карточка */
+/* Основна картка */
 .player {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 920px;
+  max-width: 940px;
   padding: 28px;
   border-radius: var(--radius);
   background: rgba(255, 255, 255, var(--glass-alpha));
@@ -77,7 +99,7 @@ body {
   box-shadow: 0 0 40px rgba(var(--accent2-rgb), 0.35);
 }
 
-/* Левая колонка */
+/* Ліва колонка */
 .player-main {
   width: 330px;
   flex-shrink: 0;
@@ -85,7 +107,7 @@ body {
   flex-direction: column;
 }
 
-/* Обложка + Визуализатор */
+/* Обкладинка + Візуалізатор */
 .cover-box {
   position: relative;
   width: 100%;
@@ -96,6 +118,8 @@ body {
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   background: linear-gradient(135deg, rgba(var(--accent1-rgb), 0.35), #0f172a 60%, rgba(var(--accent2-rgb), 0.35));
   border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 0.06s linear, box-shadow 0.08s linear;
+  will-change: transform;
 }
 
 .cover-placeholder {
@@ -138,7 +162,7 @@ body {
   background: linear-gradient(to top, rgba(11, 13, 23, 0.72), transparent);
 }
 
-/* Инфо о треке */
+/* Інфо про трек */
 .info {
   margin-bottom: 16px;
 }
@@ -161,7 +185,7 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Ползунки */
+/* Повзунки */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
@@ -202,7 +226,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* Кнопки управления */
+/* Кнопки керування */
 .controls {
   display: flex;
   justify-content: space-between;
@@ -282,7 +306,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   display: none !important;
 }
 
-/* Громкость */
+/* Гучність + PiP */
 .volume-area {
   display: flex;
   align-items: center;
@@ -298,11 +322,13 @@ input[type="range"]::-webkit-slider-thumb:hover {
   align-items: center;
   justify-content: center;
   padding: 4px;
-  transition: color 0.15s;
+  border-radius: 8px;
+  transition: color 0.15s, background 0.15s;
 }
 
 .mute-btn:hover {
   color: #fff;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .mute-btn svg {
@@ -310,7 +336,11 @@ input[type="range"]::-webkit-slider-thumb:hover {
   height: 20px;
 }
 
-/* Правая колонка */
+.pip-btn.active {
+  color: var(--accent2);
+}
+
+/* Права колонка */
 .playlist-panel {
   flex: 1;
   min-width: 0;
@@ -342,11 +372,12 @@ input[type="range"]::-webkit-slider-thumb:hover {
   background: transparent;
   border: none;
   color: #9ca3af;
-  padding: 8px 12px;
+  padding: 8px 8px;
   border-radius: 9px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
   transition: background 0.2s, color 0.2s;
 }
 
@@ -364,6 +395,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  height: 515px;
   max-height: 515px;
   overflow-y: auto;
   padding-right: 2px;
@@ -374,26 +406,155 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 .tab-content::-webkit-scrollbar,
-.playlist::-webkit-scrollbar {
+.playlist::-webkit-scrollbar,
+.lyrics-container::-webkit-scrollbar {
   width: 6px;
 }
 
 .tab-content::-webkit-scrollbar-track,
-.playlist::-webkit-scrollbar-track {
+.playlist::-webkit-scrollbar-track,
+.lyrics-container::-webkit-scrollbar-track {
   background: transparent;
 }
 
 .tab-content::-webkit-scrollbar-thumb,
-.playlist::-webkit-scrollbar-thumb {
+.playlist::-webkit-scrollbar-thumb,
+.lyrics-container::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.16);
   border-radius: 999px;
 }
 
-/* Поиск + загрузка */
-.playlist-tools {
+/* Панель плейлистів */
+.playlists-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
+
+.playlists-list {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.playlists-list::-webkit-scrollbar {
+  display: block;
+  height: 5px;
+}
+
+.playlists-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.playlists-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+.playlists-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.playlist-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #d1d5db;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.playlist-chip:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.playlist-chip.active {
+  background: linear-gradient(135deg, rgba(var(--accent1-rgb), 0.45), rgba(var(--accent2-rgb), 0.35));
+  border-color: rgba(var(--accent2-rgb), 0.6);
+  color: #fff;
+}
+
+.pl-chip-count {
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.pl-chip-del {
+  background: none;
+  border: none;
+  color: inherit;
+  opacity: 0.6;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+  margin-left: 2px;
+}
+
+.pl-chip-del:hover {
+  opacity: 1;
+  color: #f87171;
+}
+
+.add-playlist-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  color: #9ca3af;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.add-playlist-btn:hover {
+  background: rgba(var(--accent1-rgb), 0.2);
+  border-color: var(--accent2);
+  color: #fff;
+}
+
+.new-playlist-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
+
+.new-playlist-form input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(var(--accent2-rgb), 0.5);
+  border-radius: 10px;
+  padding: 7px 12px;
+  color: #fff;
+  font-size: 13px;
+  outline: none;
+}
+
+/* Пошук + завантаження */
+.playlist-tools,
+.lyrics-tools {
   display: flex;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   flex-shrink: 0;
 }
 
@@ -461,12 +622,86 @@ input[type="range"]::-webkit-slider-thumb:hover {
   color: #fff;
 }
 
-/* Плейлист со скроллом */
+/* Черга "Грати наступним" */
+.queue-box {
+  background: rgba(var(--accent2-rgb), 0.08);
+  border: 1px solid rgba(var(--accent2-rgb), 0.25);
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
+
+.queue-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent2);
+  margin-bottom: 6px;
+}
+
+.queue-clear-btn {
+  background: none;
+  border: none;
+  color: #9ca3af;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.queue-clear-btn:hover {
+  color: #f87171;
+}
+
+.queue-list {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.queue-list::-webkit-scrollbar {
+  display: none;
+}
+
+.queue-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #e5e7eb;
+  white-space: nowrap;
+  max-width: 180px;
+}
+
+.queue-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-chip button {
+  background: none;
+  border: none;
+  color: #9ca3af;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.queue-chip button:hover {
+  color: #f87171;
+}
+
+/* Плейлист */
 .playlist {
   list-style: none;
-  flex: none;
-  height: 460px;
-  max-height: 460px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding-right: 6px;
   display: flex;
@@ -482,7 +717,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 .playlist:empty::before {
-  content: "Список порожній — перетягни сюди MP3 файли;
+  content: "Список порожній — перетягни сюди MP3 файли";
   color: #6b7280;
   font-size: 14px;
   text-align: center;
@@ -491,7 +726,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 .playlist li {
   flex-shrink: 0;
-  padding: 11px 12px;
+  padding: 10px 12px;
   border-radius: 12px;
   cursor: pointer;
   font-size: 14px;
@@ -552,17 +787,24 @@ input[type="range"]::-webkit-slider-thumb:hover {
   color: #9ca3af;
 }
 
-.delete-btn {
+/* Дії праворуч у кожного треку */
+.pl-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.track-action-btn {
   background: transparent;
   border: none;
   color: #6b7280;
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
   cursor: pointer;
-  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -570,17 +812,77 @@ input[type="range"]::-webkit-slider-thumb:hover {
   transition: opacity 0.15s, background 0.15s, color 0.15s;
 }
 
-.playlist li:hover .delete-btn,
-.playlist li.active .delete-btn {
+.playlist li:hover .track-action-btn,
+.playlist li.active .track-action-btn {
   opacity: 1;
 }
 
-.delete-btn:hover {
+.track-action-btn:hover {
+  background: rgba(var(--accent2-rgb), 0.2);
+  color: var(--accent2);
+}
+
+.track-action-btn.delete-btn {
+  font-size: 18px;
+}
+
+.track-action-btn.delete-btn:hover {
   background: rgba(239, 68, 68, 0.2);
   color: #f87171;
 }
 
-/* Вкладки Звук и Дизайн */
+/* Вкладка Текст пісні */
+.lyrics-status {
+  font-size: 13px;
+  color: #9ca3af;
+  text-align: center;
+  padding: 14px 8px;
+  flex-shrink: 0;
+}
+
+.lyrics-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 10px 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-behavior: smooth;
+}
+
+.lyric-line {
+  font-size: 16px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.42);
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.2s, transform 0.2s, background 0.2s;
+  transform-origin: left center;
+}
+
+.lyric-line:hover {
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.lyric-line.active {
+  color: #ffffff;
+  font-weight: 700;
+  transform: scale(1.04);
+  text-shadow: 0 0 18px rgba(var(--accent2-rgb), 0.65);
+}
+
+.lyric-plain {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #d1d5db;
+  white-space: pre-wrap;
+  padding: 4px 8px;
+}
+
+/* Вкладки Звук і Дизайн */
 .fx-section {
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -598,6 +900,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 14px;
+  gap: 8px;
 }
 
 .fx-header h3 {
@@ -608,6 +911,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
 .fx-actions {
   display: flex;
   gap: 8px;
+  align-items: center;
 }
 
 .eq-row {
@@ -637,6 +941,21 @@ input[type="range"]::-webkit-slider-thumb:hover {
   display: flex;
   gap: 8px;
   margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.vis-style-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: #d1d5db;
+}
+
+.vis-style-btns {
+  display: flex;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -681,7 +1000,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   color: #9ca3af;
 }
 
-/* Элементы вкладки Дизайн */
+/* Дизайн */
 .preset-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -780,203 +1099,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   cursor: pointer;
 }
 
-/* Адаптив */
-@media (max-width: 780px) {
-  .player {
-    flex-direction: column;
-    max-width: 420px;
-  }
-
-  .player-main {
-    width: 100%;
-  }
-
-  .playlist-panel {
-    border-left: none;
-    padding-left: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding-top: 20px;
-  }
-
-  .playlist {
-    height: auto;
-    max-height: 300px;
-  }
-
-  .tab-content {
-    max-height: none;
-  }
-}
-
-@media (hover: none) {
-  .delete-btn {
-    opacity: 0.7;
-  }
-}
-/* Область для перетаскивания окна в режиме прозрачной шапки (PWA) */
-.titlebar-drag {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: env(titlebar-area-width, 100%);
-  height: env(titlebar-area-height, 0px);
-  -webkit-app-region: drag;
-  app-region: drag;
-  z-index: 999;
-}
-/* Панель плейлистов */
-.playlists-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  flex-shrink: 0;
-}
-
-.playlists-list {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  flex: 1;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-}
-
-.playlists-list::-webkit-scrollbar {
-  display: none;
-}
-
-.playlist-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #d1d5db;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
-}
-
-.playlist-chip:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-
-.playlist-chip.active {
-  background: linear-gradient(135deg, rgba(var(--accent1-rgb), 0.45), rgba(var(--accent2-rgb), 0.35));
-  border-color: rgba(var(--accent2-rgb), 0.6);
-  color: #fff;
-}
-
-.pl-chip-count {
-  font-size: 11px;
-  opacity: 0.65;
-}
-
-.pl-chip-del {
-  background: none;
-  border: none;
-  color: inherit;
-  opacity: 0.6;
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0 2px;
-  margin-left: 2px;
-}
-
-.pl-chip-del:hover {
-  opacity: 1;
-  color: #f87171;
-}
-
-.add-playlist-btn {
-  padding: 6px 11px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px dashed rgba(255, 255, 255, 0.25);
-  color: #9ca3af;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
-}
-
-.add-playlist-btn:hover {
-  background: rgba(var(--accent1-rgb), 0.2);
-  border-color: var(--accent2);
-  color: #fff;
-}
-
-/* Форма создания нового плейлиста */
-.new-playlist-form {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
-  flex-shrink: 0;
-}
-
-.new-playlist-form input {
-  flex: 1;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(var(--accent2-rgb), 0.5);
-  border-radius: 10px;
-  padding: 7px 12px;
-  color: #fff;
-  font-size: 13px;
-  outline: none;
-}
-
-/* Чуть корректируем высоту списка под панель плейлистов */
-.playlist {
-  height: 412px;
-  max-height: 412px;
-}
-
-/* Кнопки действий справа у каждого трека */
-.pl-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-.add-to-pl-btn {
-  background: transparent;
-  border: none;
-  color: #6b7280;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.15s, background 0.15s, color 0.15s;
-}
-
-.playlist li:hover .add-to-pl-btn,
-.playlist li.active .add-to-pl-btn {
-  opacity: 1;
-}
-
-.add-to-pl-btn:hover {
-  background: rgba(var(--accent2-rgb), 0.2);
-  color: var(--accent2);
-}
-
-/* Всплывающее меню добавления трека в плейлисты */
+/* Спливаюче меню плейлистів */
 .playlist-menu {
   position: fixed;
   z-index: 1000;
@@ -1033,33 +1156,166 @@ input[type="range"]::-webkit-slider-thumb:hover {
   text-align: center;
 }
 
-@media (hover: none) {
-  .add-to-pl-btn {
-    opacity: 0.7;
+/* Модалка редагування треку */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 400px;
+  background: #131726;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.modal-header h3 {
+  font-size: 16px;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  color: #9ca3af;
+  font-size: 22px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.modal-close:hover {
+  color: #fff;
+}
+
+.edit-cover-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.edit-cover-preview {
+  width: 76px;
+  height: 76px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+}
+
+.edit-cover-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.modal-field input {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 9px 12px;
+  color: #fff;
+  font-size: 14px;
+  outline: none;
+}
+
+.modal-field input:focus {
+  border-color: var(--accent2);
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1200;
+  background: rgba(18, 22, 36, 0.95);
+  border: 1px solid rgba(var(--accent2-rgb), 0.5);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+/* Перетягування вікна PWA */
+.titlebar-drag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: env(titlebar-area-width, 100%);
+  height: env(titlebar-area-height, 0px);
+  -webkit-app-region: drag;
+  app-region: drag;
+  z-index: 999;
+}
+
+/* Адаптив */
+@media (max-width: 780px) {
+  .player {
+    flex-direction: column;
+    max-width: 420px;
+  }
+
+  .player-main {
+    width: 100%;
+  }
+
+  .playlist-panel {
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 20px;
+  }
+
+  .tab-content {
+    height: auto;
+    max-height: none;
+  }
+
+  .playlist {
+    max-height: 300px;
   }
 }
-/* Прокрутка панели плейлистов */
-.playlists-list {
-  min-width: 0;
-  padding-bottom: 6px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
-}
 
-.playlists-list::-webkit-scrollbar {
-  display: block;
-  height: 5px;
-}
-
-.playlists-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.playlists-list::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-}
-
-.playlists-list::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.35);
+@media (hover: none) {
+  .track-action-btn {
+    opacity: 0.75;
+  }
 }
