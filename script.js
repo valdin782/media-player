@@ -796,7 +796,8 @@ async function togglePip() {
   try {
     pipWindow = await window.documentPictureInPicture.requestWindow({
       width: 350,
-      height: 126
+      height: 126,
+      preferInitialWindowPlacement: true
     });
   } catch {
     return;
@@ -817,8 +818,9 @@ async function togglePip() {
       height: 100vh;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      padding: 12px;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 14px;
       overflow: hidden;
       user-select: none;
     }
