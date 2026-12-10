@@ -1360,6 +1360,13 @@ async function init() {
   }
 }
 
+// Прокрутка списка плейлистов колёсиком мыши влево-вправо
+playlistsListEl.addEventListener('wheel', (e) => {
+  if (e.deltaY !== 0) {
+    e.preventDefault();
+    playlistsListEl.scrollLeft += e.deltaY;
+  }
+}, { passive: false });
 init();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
